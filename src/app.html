@@ -1318,7 +1318,7 @@ worker.onmessage = ev => {
   }
   if (job && job.rejoin) {   // ↩ ルートにもどる道：とちゅうのルートは出さない
     if (m.type === "partial" || m.type === "short") return;
-    if (m.type === "done" || m.type === "error" || m.type === "stopped") { if (job.rejoin.pre != null) arrEnd(m); else rejoinEnd(m); return; }
+    if (m.type === "done" || m.type === "error" || m.type === "stopped") { calcKeys = []; drawArea(); if (job.rejoin.pre != null) arrEnd(m); else rejoinEnd(m); return; }   // 計算の青い点線の四角も消す
   }
   if (m.type === "short") {   // あとから届く「ただの最短」
     if (cur && !cur.short) { cur.short = m.short; cur.slen = m.slen; showRoute(cur, false); lsSet(LKEY, packRoute(cur)); }
