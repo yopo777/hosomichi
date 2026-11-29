@@ -228,7 +228,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="map"></div>
 <div id="ring"></div>
 <div id="panel">
-  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.1057</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
+  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.1107</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
   <div id="prog"><div id="bar"><div></div></div><div id="msg"></div></div>   <!-- ゲージはどのタブでも見える -->
   <div class="body">
     <div id="topBar" style="display:flex;gap:6px;align-items:center;margin:2px 0 6px">   <!-- どのタブでも出す：🔍 地名さがし ＋ 🗑 ルート消去 -->
@@ -3984,7 +3984,7 @@ async function myExportBlob(pw) {   // 暗号化した中身（.enc）を作る�
     const k = localStorage.key(i); if (!k || !k.startsWith("hosomichi_")) continue;
     const v = localStorage.getItem(k); try { ls[k] = JSON.parse(v); } catch { ls[k] = v; lsRaw.push(k); }
   }
-  const out = { app: "hosomichi", kind: "mydata", ver: "1129.1057", at: new Date().toISOString(),
+  const out = { app: "hosomichi", kind: "mydata", ver: "1129.1107", at: new Date().toISOString(),
     localStorage: ls, lsRaw, hist: await idbDump("hosomichi_hist", "days"), foot: await idbDump("hosomichi_foot", "kv") };
   {   // 📷 写真（Blob）は JSON に入らないので、data:URL の文字にする
     const toUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
@@ -7974,8 +7974,10 @@ function rejoinPlan() {
   return { ti, g: R[ti] };
 }
 var rjStop = false;   // ⏸ リルートを止めている間は、自動でリルートしない（再開ボタンで戻る）
+// 🧪 影のルートでためし走行中（一時停止中も含む）は、わざと通常ルートから外れて走るので、リルートも「外れた」案内もしない
+function trialAltOn() { return !!altR && !!fakePos && $("simMode").value === "alt" && (!!simT || simD > 0); }
 function backHint(off) {
-  const show = follow && me && off > 60 && cur && !cur.partial;
+  const show = follow && me && off > 60 && cur && !cur.partial && !trialAltOn();
   backLayer.clearLayers();
   const auto = cfg.autoRj !== false;   // 🤖 オートリルート（道の好みの一番下・ふつうはオン）
   $("rjBtn").style.display = show && !(job && job.rejoin) && !auto ? "block" : "none";
@@ -8180,6 +8182,7 @@ function vcNav(off, rest) {
   vcLast = navAlong;
   // まだ一度もルートに乗っていない（共有ルートを遠くで開いた・車で出発地へ行く とちゅう など）ときは、「外れています」は言わない
   if (!vcJoined) return;
+  if (off > 60 && trialAltOn()) return;   // 🧪 影のルートのためし走行中：外れていても案内しない
   if (off > 60) { vcResumeAt = Infinity; if (!vcOff) { vcOff = true; if (vcOn) { boo(); setTimeout(() => say("ルートから外れています"), 700); } } blkShowMap(5000); return; }
   if (off < 30) { vcOff = false; if (vcResumeAt === Infinity) vcResumeAt = Date.now() + 5000; }   // 戻ってから5秒は、まだ案内を始めない
   // とうちゃく：ゴールの300mより手前でルートに乗って、走ってきたときだけ（いまここ の共有ルートを、その場で開いたとき などは言わない）

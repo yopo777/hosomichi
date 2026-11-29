@@ -5064,8 +5064,10 @@ function rejoinPlan() {
   return { ti, g: R[ti] };
 }
 var rjStop = false;   // ⏸ リルートを止めている間は、自動でリルートしない（再開ボタンで戻る）
+// 🧪 影のルートでためし走行中（一時停止中も含む）は、わざと通常ルートから外れて走るので、リルートも「外れた」案内もしない
+function trialAltOn() { return !!altR && !!fakePos && $("simMode").value === "alt" && (!!simT || simD > 0); }
 function backHint(off) {
-  const show = follow && me && off > 60 && cur && !cur.partial;
+  const show = follow && me && off > 60 && cur && !cur.partial && !trialAltOn();
   backLayer.clearLayers();
   const auto = cfg.autoRj !== false;   // 🤖 オートリルート（道の好みの一番下・ふつうはオン）
   $("rjBtn").style.display = show && !(job && job.rejoin) && !auto ? "block" : "none";
@@ -5270,6 +5272,7 @@ function vcNav(off, rest) {
   vcLast = navAlong;
   // まだ一度もルートに乗っていない（共有ルートを遠くで開いた・車で出発地へ行く とちゅう など）ときは、「外れています」は言わない
   if (!vcJoined) return;
+  if (off > 60 && trialAltOn()) return;   // 🧪 影のルートのためし走行中：外れていても案内しない
   if (off > 60) { vcResumeAt = Infinity; if (!vcOff) { vcOff = true; if (vcOn) { boo(); setTimeout(() => say("ルートから外れています"), 700); } } blkShowMap(5000); return; }
   if (off < 30) { vcOff = false; if (vcResumeAt === Infinity) vcResumeAt = Date.now() + 5000; }   // 戻ってから5秒は、まだ案内を始めない
   // とうちゃく：ゴールの300mより手前でルートに乗って、走ってきたときだけ（いまここ の共有ルートを、その場で開いたとき などは言わない）
