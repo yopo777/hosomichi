@@ -5070,7 +5070,7 @@ function rejoinPlan() {
 }
 var rjStop = false;   // ⏸ リルートを止めている間は、自動でリルートしない（再開ボタンで戻る）
 // 🧪 一時停止中と、影のルートを走っている間は、リルートも「外れた」案内もしない
-function trialAltOn() { return !!fakePos && (!simT ? simD > 0 : ($("simMode").value === "alt" && !!altR)); }   // 一時停止中はリルートしない（止まるだけ）・影のルートを走っている間もリルートしない
+function trialAltOn() { return false; }   // 影のルートを走っているときも、外れたらリルートする（ブロックしない）トしない
 function backHint(off) {
   const show = follow && me && off > 60 && cur && !cur.partial && !trialAltOn();
   backLayer.clearLayers();
