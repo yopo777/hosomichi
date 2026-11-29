@@ -5067,9 +5067,24 @@ function backWord(off) {   // 「ルートは右の方向、200メートルで�
 }
 let offSince = 0;   // 🤖 外れはじめた時刻（自動でルートにもどる用）
 // もどる予定の点：出発＝いまの位置、合流＝いまの進み具合から1km先（ルートの上）
+// 進んでいる向き：20m動くたびに、直前の20m分の向きを覚える（止まっているあいだは、前の向きのまま）
+let hdgRef = null, hdgVec = null;
+function headingNow(m) {
+  const k = Math.cos(m[0] * Math.PI / 180);
+  if (!hdgRef || hav(hdgRef, m) >= 20) { if (hdgRef) hdgVec = [m[0] - hdgRef[0], (m[1] - hdgRef[1]) * k]; hdgRef = m; }
+  return hdgVec;
+}
 function rejoinPlan() {
   const R = cur.route, along = navAlong || 0;
   let ti = cum.findIndex(c => c >= along + 1000); if (ti < 0 || ti >= R.length) ti = R.length - 1;
+  // 戻る先は、いま進んでいる向きの前方にある点にする（うしろの点を選ばない）
+  const m = me ? [me.getLatLng().lat, me.getLatLng().lng] : null, v = m ? headingNow(m) : null;
+  if (v && (v[0] || v[1])) {
+    const k = Math.cos(m[0] * Math.PI / 180);
+    const fwd = j => (R[j][0] - m[0]) * v[0] + (R[j][1] - m[1]) * k * v[1] > 0;
+    let j = ti; while (j < R.length - 1 && j < ti + 400 && !fwd(j)) j++;
+    if (fwd(j)) ti = j;
+  }
   return { ti, g: R[ti] };
 }
 var rjStop = false;   // ⏸ リルートを止めている間は、自動でリルートしない（再開ボタンで戻る）
@@ -5115,7 +5130,7 @@ $("rjBtn").onclick = () => {
   const pl = rejoinPlan(), ti = pl.ti;   // 合流（表示している点と同じ）
   job = { g: R[ti], cfg: structuredClone(cfg), prefix: null, loop: 0, rejoin: { old, ti, from: h } };
   $("rjBtn").style.display = "none"; $("stop").style.display = ""; setMsg("↩ ルートにもどる道をさがしているよ…");   // 計算を「■ 止める」で止められるように
-  addLog("↩ ルートにもどる道をさがすよ（いまの位置から1km先で合流）", "h");
+  if (vcOn) say("リルートします");   // 計算をはじめたら、声でそれだけ
   $("go").disabled = $("msnGo").disabled = true; tStart = Date.now(); lastProg = { stage: 1, msg: "↩ ルートにもどる道" };
   clearInterval(tickTimer); tickTimer = setInterval(showProg, 250);
   rtDrop = false; worker.postMessage({ part: true, s: h, g: R[ti], cfg: job.cfg, blocks: blocks.filter(b => !BLK_SOFT(b.r)).map(b => b.p), oks: blocks.filter(b => BLK_FIX(b.r)).map(b => [...b.p, b.r]), avoids: blocks.filter(b => b.r === "a").map(b => b.p), prefers: blocks.filter(b => b.r === "w").map(b => b.p), loop: 0, poi: null, via: null });
@@ -5139,8 +5154,7 @@ function rejoinEnd(m) {   // 合流の道 ＋ 合流した所から先のルー�
   if (kc && kc.length !== n.route.length - 1) n.kc = null;
   showRoute(n, false); lsSet(LKEY, packRoute(n));
   try { chime(); } catch {}   // リルートが終わったら音
-  setMsg(`↩ ルートにもどる道を作ったよ（合流まで ${fmtKm(m.len || 0)}）`); addLog(`↩ 合流まで ${fmtKm(m.len || 0)}`, "ok");
-  if (vcOn) say("ルートにもどる道を作ったよ");
+  setMsg("");   // 完了は ピロリん（chime）だけ。声やメッセージは出さない
 }
 // ✋ ルートのアレンジ：つまみをドラッグして離すと、そこから1km先までの道をつなぎ直す（ナビ中・記録中はできない）
 var arrM = null;   // { mk: つまみ, old: もとのルート }
