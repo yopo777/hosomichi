@@ -228,7 +228,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="map"></div>
 <div id="ring"></div>
 <div id="panel">
-  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.1034</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
+  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.1057</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
   <div id="prog"><div id="bar"><div></div></div><div id="msg"></div></div>   <!-- ゲージはどのタブでも見える -->
   <div class="body">
     <div id="topBar" style="display:flex;gap:6px;align-items:center;margin:2px 0 6px">   <!-- どのタブでも出す：🔍 地名さがし ＋ 🗑 ルート消去 -->
@@ -3984,7 +3984,7 @@ async function myExportBlob(pw) {   // 暗号化した中身（.enc）を作る�
     const k = localStorage.key(i); if (!k || !k.startsWith("hosomichi_")) continue;
     const v = localStorage.getItem(k); try { ls[k] = JSON.parse(v); } catch { ls[k] = v; lsRaw.push(k); }
   }
-  const out = { app: "hosomichi", kind: "mydata", ver: "1129.1034", at: new Date().toISOString(),
+  const out = { app: "hosomichi", kind: "mydata", ver: "1129.1057", at: new Date().toISOString(),
     localStorage: ls, lsRaw, hist: await idbDump("hosomichi_hist", "days"), foot: await idbDump("hosomichi_foot", "kv") };
   {   // 📷 写真（Blob）は JSON に入らないので、data:URL の文字にする
     const toUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
@@ -7978,7 +7978,6 @@ function backHint(off) {
   const show = follow && me && off > 60 && cur && !cur.partial;
   backLayer.clearLayers();
   const auto = cfg.autoRj !== false;   // 🤖 オートリルート（道の好みの一番下・ふつうはオン）
-  if (!show) rjStop = false;   // ルートにもどったら、止めた状態はおしまい
   $("rjBtn").style.display = show && !(job && job.rejoin) && !auto ? "block" : "none";
   $("rjPause").style.display = show && auto && !rjStop ? "block" : "none";
   $("rjResume").style.display = show && auto && rjStop ? "block" : "none";
@@ -8184,7 +8183,7 @@ function vcNav(off, rest) {
   if (off > 60) { vcResumeAt = Infinity; if (!vcOff) { vcOff = true; if (vcOn) { boo(); setTimeout(() => say("ルートから外れています"), 700); } } blkShowMap(5000); return; }
   if (off < 30) { vcOff = false; if (vcResumeAt === Infinity) vcResumeAt = Date.now() + 5000; }   // 戻ってから5秒は、まだ案内を始めない
   // とうちゃく：ゴールの300mより手前でルートに乗って、走ってきたときだけ（いまここ の共有ルートを、その場で開いたとき などは言わない）
-  if (!cur.partial && rest < 30) { if (!vcEnd && rodeToEnd(rest)) { vcEnd = true; blkShowMap(60000); /* 「とうちゃく」は言わない（どこが終わりかは決めない） */ } vcEnd = true; return; }
+  if (!cur.partial && rest < 30) { if (!vcEnd && rodeToEnd(rest)) { vcEnd = true; blkShowMap(60000); say("到着しました", true); /* ルートを走ってゴールに着いたときだけ */ } vcEnd = true; return; }
   if (me && cur.stops) for (const q of cur.stops) if (q.mid && !q.said) {
     if (!q.at) { let bd = Infinity; for (const r of cur.nav) { const d = hav(r, q.p); if (d < bd) { bd = d; q.at = r; } } }   // 公園などは まん中の点なので、ルートでいちばん近い所で「着いた」にする
     const h = [me.getLatLng().lat, me.getLatLng().lng]; if (hav(q.at, h) > 40 && hav(q.p, h) > 60) continue;
@@ -8196,11 +8195,11 @@ function vcNav(off, rest) {
   // 🚦 近くの信号・横断歩道まで行って渡る所：70m手前で「この先の交差点は、右に30メートルの信号で渡ってね」
   for (const x of vcXv) { const dx = x.s - navAlong; if (!x.said && dx > 0 && dx <= 70) { x.said = true; say(x.t); blkShowMap(8000); break; } }
   // ⚠ 信号も横断歩道もない所で 道路を渡る：50m手前で「道路を横断します」（曲がる所と同じなら「まもなく右です。道路を横断します」）
-  for (const x of vcNg) { const dx = x.s - navAlong; if (!x.said && dx > 0 && dx <= 50) { x.said = true; say("道路を横断します。車に気をつけてね"); blkShowMap(6000); break; } }
+  for (const x of vcNg) { const dx = x.s - navAlong; if (!x.said && dx > 0 && dx <= 50) { x.said = true; say("道路を横断します。クルマに注意"); blkShowMap(6000); break; } }
   const i = vcTurns.findIndex(t => t.s > navAlong - 5); if (i < 0) return;
   const t = vcTurns[i], dist = t.s - navAlong, nx = vcTurns[i + 1];
   const then = nx && nx.s - t.s < 60 ? `、すぐ${vcWord(nx.d)}` : "";
-  if (dist <= 35) { if (!t.a2) { t.a2 = t.a1 = true; say(`まもなく${vcWord(t.d)}です${then}${t.cross ? "。道路を横断します。車に気をつけてね" : ""}`); } blkShowMap(5000); }
+  if (dist <= 35) { if (!t.a2) { t.a2 = t.a1 = true; say(`まもなく${vcWord(t.d)}です${then}${t.cross ? "。道路を横断します。クルマに注意" : ""}`); } blkShowMap(5000); }
   else if (dist <= 120) { if (!t.a1) { t.a1 = true; say(`${Math.max(50, Math.round(dist / 50) * 50)}メートル先、${vcWord(t.d)}です${then}`); } }
 }
 // ---------- ⬛ さわらないと画面をまっ黒に（画面はついたままなので、GPS・音声は動く。有機ELなら黒は電池をほぼ使わない） ----------
@@ -8366,6 +8365,7 @@ $("dir").onclick = () => {
 // ナビ中は地図を動かせない（拡大・縮小だけ。自分の位置を中心に）。◎をもう一度押すまで解除しない
 function setFollow(on) {
   if (on && arrM) arrExit();   // ナビ中はアレンジできない
+  if (!on) rjStop = false;   // ナビを終わったら、止めた状態もおしまい
   if (!on && ovMode) { if (Date.now() - ovSince < 8000) addLog("🗺 全体図をやめた（固定をはずした）", "w"); ovMode = false; document.body.classList.remove("ov"); }
   follow = on; document.body.classList.toggle("navi", on); try { probeReq(); } catch {} if (!on) { try { backLayer.clearLayers(); $("rjBtn").style.display = "none"; } catch {} }
   gpsLabel();
