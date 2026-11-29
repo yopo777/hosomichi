@@ -228,7 +228,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="map"></div>
 <div id="ring"></div>
 <div id="panel">
-  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.1021</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
+  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.1034</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
   <div id="prog"><div id="bar"><div></div></div><div id="msg"></div></div>   <!-- ゲージはどのタブでも見える -->
   <div class="body">
     <div id="topBar" style="display:flex;gap:6px;align-items:center;margin:2px 0 6px">   <!-- どのタブでも出す：🔍 地名さがし ＋ 🗑 ルート消去 -->
@@ -3984,7 +3984,7 @@ async function myExportBlob(pw) {   // 暗号化した中身（.enc）を作る�
     const k = localStorage.key(i); if (!k || !k.startsWith("hosomichi_")) continue;
     const v = localStorage.getItem(k); try { ls[k] = JSON.parse(v); } catch { ls[k] = v; lsRaw.push(k); }
   }
-  const out = { app: "hosomichi", kind: "mydata", ver: "1129.1021", at: new Date().toISOString(),
+  const out = { app: "hosomichi", kind: "mydata", ver: "1129.1034", at: new Date().toISOString(),
     localStorage: ls, lsRaw, hist: await idbDump("hosomichi_hist", "days"), foot: await idbDump("hosomichi_foot", "kv") };
   {   // 📷 写真（Blob）は JSON に入らないので、data:URL の文字にする
     const toUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
@@ -7328,6 +7328,7 @@ function onPos(p) {
   }
 }
 // ---------- 🗣 音声ナビ（ルートの線の曲がりぐあいから「曲がる所」を見つけて、近づいたらしゃべる） ----------
+let vcResumeAt = 0;   // 外れている間は曲がりの案内を止める（戻ってから5秒たつまで。Infinity＝外れている間）
 let vcLast = 0, vcOn = lsGet("hosomichi_voice", true), vcTurns = null, vcFor = null, vcOff = false, vcEnd = false, vcJoined = false, vcJoinAt = 0, joinFor = null;
 const rodeToEnd = rest => vcJoined && rest + 300 < (cum[cum.length - 1] || 0) - vcJoinAt;   // ゴールの300mより手前で乗って、走ってきた
 $("vcOn").checked = vcOn;
@@ -7972,13 +7973,17 @@ function rejoinPlan() {
   let ti = cum.findIndex(c => c >= along + 1000); if (ti < 0 || ti >= R.length) ti = R.length - 1;
   return { ti, g: R[ti] };
 }
+var rjStop = false;   // ⏸ リルートを止めている間は、自動でリルートしない（再開ボタンで戻る）
 function backHint(off) {
   const show = follow && me && off > 60 && cur && !cur.partial;
   backLayer.clearLayers();
   const auto = cfg.autoRj !== false;   // 🤖 オートリルート（道の好みの一番下・ふつうはオン）
+  if (!show) rjStop = false;   // ルートにもどったら、止めた状態はおしまい
   $("rjBtn").style.display = show && !(job && job.rejoin) && !auto ? "block" : "none";
-  // 🤖 自動：外れたまま3秒たったら、「ルートにもどる」を1回だけ押す（計算中は押さない）
-  if (!show || !auto) offSince = 0;
+  $("rjPause").style.display = show && auto && !rjStop ? "block" : "none";
+  $("rjResume").style.display = show && auto && rjStop ? "block" : "none";
+  // 🤖 自動：外れたまま3秒たったら、「ルートにもどる」を1回だけ押す（計算中・止めている間は押さない）
+  if (!show || !auto || rjStop) offSince = 0;
   else if (!offSince) offSince = Date.now();
   else if (Date.now() - offSince >= 3000 && !job) { offSince = 0; $("rjBtn").onclick(); }
   if (!show) return;
@@ -7986,6 +7991,22 @@ function backHint(off) {
   L.circleMarker(pl.g, { radius: 7, color: "#1a73e8", weight: 2, fillColor: "#1a73e8", fillOpacity: .8, interactive: false }).addTo(backLayer);
   $("rjBtn").textContent = vcJoined ? `↩ ルートにもどる（${fmtKm(off)}）` : `🚲 ルートまでの道を作る（${fmtKm(off)}）`;
 }
+(function rjPauseInit() {   // ⏸ 中止 ／ ▶ 再開（オートリルートのとき）
+  const css = "position:absolute;left:50%;transform:translateX(-50%);bottom:calc(190px + env(safe-area-inset-bottom));z-index:1001;padding:8px 14px;border:none;border-radius:999px;background:#5f6368;color:#fff;font-size:14px;font-weight:bold;box-shadow:0 2px 10px #0005;white-space:nowrap;display:none";
+  $("rjBtn").insertAdjacentHTML("afterend", `<button id="rjPause" style="${css}">⏸ リルートを止める</button><button id="rjResume" style="${css}">▶ リルートを再開</button>`);
+  $("rjPause").onclick = () => {
+    rjStop = true; offSince = 0;
+    if (job && job.rejoin) $("stop").onclick();   // 計算中なら止める
+    $("rjPause").style.display = "none"; $("rjResume").style.display = "block";
+    addLog("⏸ リルートを止めたよ（▶ で再開）", "w");
+  };
+  $("rjResume").onclick = () => {
+    rjStop = false;
+    $("rjResume").style.display = "none"; $("rjPause").style.display = "block";
+    addLog("▶ リルートを再開したよ", "ok");
+    if (!job) $("rjBtn").onclick();   // 外れたままなら、すぐリルート
+  };
+})();
 $("rjBtn").onclick = () => {
   if (!cur || !me || (job && !job.rejoin && $("go").disabled)) return;
   const old = cur, R = old.route, h = [me.getLatLng().lat, me.getLatLng().lng];
@@ -8017,6 +8038,7 @@ function rejoinEnd(m) {   // 合流の道 ＋ 合流した所から先のルー�
     ok: (m.ok || []).concat((old.ok || []).filter(keep)), xw: (m.xw || []).concat((old.xw || []).filter(keep)), ng: (m.ng || []).concat((old.ng || []).filter(keep)), xvia: (m.xvia || []).concat((old.xvia || []).filter(v => keep([v[0], v[1]]) || keep([v[2], v[3]]))), len: (m.len || 0) + rl };
   if (kc && kc.length !== n.route.length - 1) n.kc = null;
   showRoute(n, false); lsSet(LKEY, packRoute(n));
+  try { chime(); } catch {}   // リルートが終わったら音
   setMsg(`↩ ルートにもどる道を作ったよ（合流まで ${fmtKm(m.len || 0)}）`); addLog(`↩ 合流まで ${fmtKm(m.len || 0)}`, "ok");
   if (vcOn) say("ルートにもどる道を作ったよ");
 }
@@ -8097,6 +8119,7 @@ function arrEnd(m) {   // 2回に分けて計算した道を、ルートに入�
     xvia: (mA.xvia || []).concat(m.xvia || [], (old.xvia || []).filter(v => keep([v[0], v[1]]) || keep([v[2], v[3]]))), len: plen + (mA.len || 0) + (m.len || 0) + rlen };
   if (kc && kc.length === route.length - 1) n.kc = kc;
   showRoute(n, false); lsSet(LKEY, packRoute(n));
+  try { chime(); } catch {}   // アレンジでつなぎ直したら音
   setMsg(`✋ つなぎ直したよ（全体 ${fmtKm(n.len)}）`); addLog("✋ アレンジでつなぎ直した", "ok");
 }
 let vcXv = [];
@@ -8146,7 +8169,7 @@ function vcWord(d) { const lr = d > 0 ? "右" : "左", a = Math.abs(d); return a
 function vcNav(off, rest) {
   if (!(vcOn || blkScr) || !follow || navAlong == null) return;
   const say = (t, hi) => { if (vcOn) window.say(t, hi); };   // 音声オフでも、まっ黒画面の「曲がる手前で地図を出す」は動かす
-  if (vcFor !== cur) { vcFor = cur; vcTurns = vcFind(); try { vcQuiet = vcQuietFind(); } catch { vcQuiet = []; } try { vcXv = vcXvFind(); } catch { vcXv = []; } try { vcNg = vcNgFind(); } catch { vcNg = []; } vcOff = false; vcEnd = false; vcLast = navAlong; }
+  if (vcFor !== cur) { vcFor = cur; vcTurns = vcFind(); try { vcQuiet = vcQuietFind(); } catch { vcQuiet = []; } try { vcXv = vcXvFind(); } catch { vcXv = []; } try { vcNg = vcNgFind(); } catch { vcNg = []; } vcOff = false; vcEnd = false; vcLast = navAlong; vcResumeAt = 0; }
   // 2周目・3周目：ルートの位置が大きくもどったら（ゴール→スタート）、案内を言ったしるしを消して、もう一回言うようにする
   if (navAlong < vcLast - 300) {
     for (const t of vcTurns) t.a1 = t.a2 = false;
@@ -8158,8 +8181,8 @@ function vcNav(off, rest) {
   vcLast = navAlong;
   // まだ一度もルートに乗っていない（共有ルートを遠くで開いた・車で出発地へ行く とちゅう など）ときは、「外れています」は言わない
   if (!vcJoined) return;
-  if (off > 60) { if (!vcOff) { vcOff = true; if (vcOn) { boo(); const w = backWord(off); setTimeout(() => say("ルートから外れています。" + w), 700); } } blkShowMap(5000); return; }
-  if (off < 30) vcOff = false;
+  if (off > 60) { vcResumeAt = Infinity; if (!vcOff) { vcOff = true; if (vcOn) { boo(); setTimeout(() => say("ルートから外れています"), 700); } } blkShowMap(5000); return; }
+  if (off < 30) { vcOff = false; if (vcResumeAt === Infinity) vcResumeAt = Date.now() + 5000; }   // 戻ってから5秒は、まだ案内を始めない
   // とうちゃく：ゴールの300mより手前でルートに乗って、走ってきたときだけ（いまここ の共有ルートを、その場で開いたとき などは言わない）
   if (!cur.partial && rest < 30) { if (!vcEnd && rodeToEnd(rest)) { vcEnd = true; blkShowMap(60000); /* 「とうちゃく」は言わない（どこが終わりかは決めない） */ } vcEnd = true; return; }
   if (me && cur.stops) for (const q of cur.stops) if (q.mid && !q.said) {
@@ -8168,6 +8191,7 @@ function vcNav(off, rest) {
     q.said = true; sayHi = Date.now() + 3000; pirorin(); try { navigator.vibrate?.([80, 60, 160]); } catch {} blkShowMap(20000);   /* 「ピローン」→「〇〇に着きました。休憩です」（寄り道の場所だけ。家・ゴールでは鳴らさない・言わない） */
     setTimeout(() => say(`${q.name.replace(/^🎯\s*\S+\s*/, "").replace(/^[^\p{L}\p{N}]+/u, "")}に着きました。休憩です`, true), 900);   // いちばん大事
   }
+  if (vcResumeAt === Infinity || Date.now() < vcResumeAt) return;   // 外れていた・戻ったばかり：曲がりの案内はまだ言わない（ルート上にもどってから）
   if (vcQuiet.some(s => s - navAlong > -5 && s - navAlong <= 35)) blkShowMap(5000);   // 道なりの曲がり：声はなし・地図だけ出す
   // 🚦 近くの信号・横断歩道まで行って渡る所：70m手前で「この先の交差点は、右に30メートルの信号で渡ってね」
   for (const x of vcXv) { const dx = x.s - navAlong; if (!x.said && dx > 0 && dx <= 70) { x.said = true; say(x.t); blkShowMap(8000); break; } }
