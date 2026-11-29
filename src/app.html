@@ -4448,17 +4448,19 @@ function say(t, hi) {
     if (!hi && Date.now() < sayHi) return;
     const u = new SpeechSynthesisUtterance(t); u.lang = "ja-JP"; u.rate = lsGet("hosomichi_voice_rate", 1.05); u.volume = 1;
     const vn = lsGet("hosomichi_voice_name", ""), vs = speechSynthesis.getVoices();
-    const v = (vn && vs.find(x => x.name === vn)) || vs.find(x => /^ja/i.test(x.lang)); if (v) u.voice = v;
+    const v = (vn && vs.find(x => x.name === vn)) || autoVoice(vs.filter(x => /^ja/i.test(x.lang))); if (v) u.voice = v;
     if (hi) { sayHi = Date.now() + 12000; u.onend = u.onerror = () => { sayHi = Date.now() + 500; }; }
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch {}
 }
 // 🔊 声の選択：ブラウザ・パソコンにある日本語の声から選ぶ（「自動」はいちばん最初に見つかった声）
+// 「自動」の声：Google 日本語 があればそれ、なければ最初に見つかった日本語の声
+function autoVoice(list) { return list.find(x => x.name === "Google 日本語") || list[0]; }
 function fillVoiceSel() {
   const sel = $("cfgVoice"); if (!sel) return;
   const cur = lsGet("hosomichi_voice_name", "");
   const list = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang));
-  sel.innerHTML = '<option value="">自動（いちばん最初に見つかった声）</option>' + list.map(v => `<option value="${v.name}"${v.name === cur ? " selected" : ""}>${v.name}</option>`).join("");
+  sel.innerHTML = `<option value="">自動（${autoVoice(list)?.name || "日本語の声"}）</option>` + list.map(v => `<option value="${v.name}"${v.name === cur ? " selected" : ""}>${v.name}</option>`).join("");
 }
 try { speechSynthesis.onvoiceschanged = fillVoiceSel; } catch {}
 // 🏯 名所の近くを通ったら声で教える（0=しない 1=有名な所だけ 2=いろいろ）。同じ所は1回だけ
