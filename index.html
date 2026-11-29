@@ -228,7 +228,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="map"></div>
 <div id="ring"></div>
 <div id="panel">
-  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.1120</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
+  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.1131</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
   <div id="prog"><div id="bar"><div></div></div><div id="msg"></div></div>   <!-- ゲージはどのタブでも見える -->
   <div class="body">
     <div id="topBar" style="display:flex;gap:6px;align-items:center;margin:2px 0 6px">   <!-- どのタブでも出す：🔍 地名さがし ＋ 🗑 ルート消去 -->
@@ -3320,7 +3320,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
         if (!lastReq) return self.postMessage({ type: "altRoute", id: d.id, route: null });
         const t0 = +(lastReq.cfg && lastReq.cfg.turn) || 0, cfg2 = { ...lastReq.cfg, turn: t0 > 0 ? 0 : 300 };
         routing = true; stopReq = false;
-        try { const r = await route({ ...lastReq, cfg: cfg2 }, () => {}, () => {}); return self.postMessage({ type: "altRoute", id: d.id, route: r.route || null }); }
+        const ends = d.s && d.g ? { s: d.s, g: d.g } : {};   // いまのルートの出発・目的地で作る（リルート後もずれない）
+        try { const r = await route({ ...lastReq, ...ends, cfg: cfg2 }, () => {}, () => {}); return self.postMessage({ type: "altRoute", id: d.id, route: r.route || null }); }
         catch (e) { return self.postMessage({ type: "altRoute", id: d.id, route: null, err: e.message }); }
         finally { routing = false; }
       }
@@ -3343,7 +3344,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
         stopReq = true; for (const ac of aborts) ac.abort(); aborts.clear();
         for (const ws of stopWaiters) ws(); return;
       }
-      lastReq = d;
+      if (!d.part) lastReq = d;   // 合流（↩ルートにもどる・アレンジ）の1区間は、2本目の材料にしない
       stopReq = false; cancelFetch = false; routing = true; if (pfAc) pfAc.abort();   // 自動でためてる途中なら中断
       blockPts = Array.isArray(d.blocks) ? d.blocks : [];
       avoidPts = Array.isArray(d.avoids) ? d.avoids : [];
@@ -3984,7 +3985,7 @@ async function myExportBlob(pw) {   // 暗号化した中身（.enc）を作る�
     const k = localStorage.key(i); if (!k || !k.startsWith("hosomichi_")) continue;
     const v = localStorage.getItem(k); try { ls[k] = JSON.parse(v); } catch { ls[k] = v; lsRaw.push(k); }
   }
-  const out = { app: "hosomichi", kind: "mydata", ver: "1129.1120", at: new Date().toISOString(),
+  const out = { app: "hosomichi", kind: "mydata", ver: "1129.1131", at: new Date().toISOString(),
     localStorage: ls, lsRaw, hist: await idbDump("hosomichi_hist", "days"), foot: await idbDump("hosomichi_foot", "kv") };
   {   // 📷 写真（Blob）は JSON に入らないので、data:URL の文字にする
     const toUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
@@ -5133,7 +5134,7 @@ $("simGo").onclick = async () => {
   if (devFor !== cur) {   // 2本目のルートは、ルートがかわったときに作る（曲がりペナルティだけかえて・同じ出発と目的地）
     devFor = cur; altR = null; altMain = null; drawAlt();
     addLog("🧭 2本目のルートを作っているよ（曲がりペナルティをかえて計算）…", "i");
-    const a = await wanderCall("altRoute", {});
+    const a = await wanderCall("altRoute", { s: cur.nav[0], g: cur.nav[cur.nav.length - 1] });
     if (a.route && a.route.length > 1) { altR = a.route; altMain = new Map(cur.nav.map((p, i) => [keyOf(p), i])); drawAlt(); addLog(`🧭 2本目のルートができたよ（${a.route.length}点）`, "ok"); }
     else addLog("🧭 2本目のルートはできなかったよ", "w");
   }
@@ -8024,7 +8025,7 @@ $("rjBtn").onclick = () => {
   addLog("↩ ルートにもどる道をさがすよ（いまの位置から1km先で合流）", "h");
   $("go").disabled = $("msnGo").disabled = true; tStart = Date.now(); lastProg = { stage: 1, msg: "↩ ルートにもどる道" };
   clearInterval(tickTimer); tickTimer = setInterval(showProg, 250);
-  rtDrop = false; worker.postMessage({ s: h, g: R[ti], cfg: job.cfg, blocks: blocks.filter(b => !BLK_SOFT(b.r)).map(b => b.p), oks: blocks.filter(b => BLK_FIX(b.r)).map(b => [...b.p, b.r]), avoids: blocks.filter(b => b.r === "a").map(b => b.p), prefers: blocks.filter(b => b.r === "w").map(b => b.p), loop: 0, poi: null, via: null });
+  rtDrop = false; worker.postMessage({ part: true, s: h, g: R[ti], cfg: job.cfg, blocks: blocks.filter(b => !BLK_SOFT(b.r)).map(b => b.p), oks: blocks.filter(b => BLK_FIX(b.r)).map(b => [...b.p, b.r]), avoids: blocks.filter(b => b.r === "a").map(b => b.p), prefers: blocks.filter(b => b.r === "w").map(b => b.p), loop: 0, poi: null, via: null });
 };
 function rejoinEnd(m) {   // 合流の道 ＋ 合流した所から先のルート
   const { old, ti, from } = job.rejoin; job = null;
@@ -8101,7 +8102,7 @@ function arrDrop() {
   arrSend(R[ia], q);
 }
 function arrSend(s, g) {   // 道を計算してもらう（blocks などは、ふつうのリルートと同じ）
-  rtDrop = false; worker.postMessage({ s, g, cfg: job.cfg, blocks: blocks.filter(b => !BLK_SOFT(b.r)).map(b => b.p), oks: blocks.filter(b => BLK_FIX(b.r)).map(b => [...b.p, b.r]), avoids: blocks.filter(b => b.r === "a").map(b => b.p), prefers: blocks.filter(b => b.r === "w").map(b => b.p), loop: 0, poi: null, via: null });
+  rtDrop = false; worker.postMessage({ part: true, s, g, cfg: job.cfg, blocks: blocks.filter(b => !BLK_SOFT(b.r)).map(b => b.p), oks: blocks.filter(b => BLK_FIX(b.r)).map(b => [...b.p, b.r]), avoids: blocks.filter(b => b.r === "a").map(b => b.p), prefers: blocks.filter(b => b.r === "w").map(b => b.p), loop: 0, poi: null, via: null });
 }
 function arrEnd(m) {   // 2回に分けて計算した道を、ルートに入れる（手前より前・1km先より後は そのまま）
   const J = job.rejoin;

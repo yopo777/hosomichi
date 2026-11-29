@@ -2857,7 +2857,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
         if (!lastReq) return self.postMessage({ type: "altRoute", id: d.id, route: null });
         const t0 = +(lastReq.cfg && lastReq.cfg.turn) || 0, cfg2 = { ...lastReq.cfg, turn: t0 > 0 ? 0 : 300 };
         routing = true; stopReq = false;
-        try { const r = await route({ ...lastReq, cfg: cfg2 }, () => {}, () => {}); return self.postMessage({ type: "altRoute", id: d.id, route: r.route || null }); }
+        const ends = d.s && d.g ? { s: d.s, g: d.g } : {};   // いまのルートの出発・目的地で作る（リルート後もずれない）
+        try { const r = await route({ ...lastReq, ...ends, cfg: cfg2 }, () => {}, () => {}); return self.postMessage({ type: "altRoute", id: d.id, route: r.route || null }); }
         catch (e) { return self.postMessage({ type: "altRoute", id: d.id, route: null, err: e.message }); }
         finally { routing = false; }
       }
@@ -2880,7 +2881,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
         stopReq = true; for (const ac of aborts) ac.abort(); aborts.clear();
         for (const ws of stopWaiters) ws(); return;
       }
-      lastReq = d;
+      if (!d.part) lastReq = d;   // 合流（↩ルートにもどる・アレンジ）の1区間は、2本目の材料にしない
       stopReq = false; cancelFetch = false; routing = true; if (pfAc) pfAc.abort();   // 自動でためてる途中なら中断
       blockPts = Array.isArray(d.blocks) ? d.blocks : [];
       avoidPts = Array.isArray(d.avoids) ? d.avoids : [];
