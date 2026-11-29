@@ -228,7 +228,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="map"></div>
 <div id="ring"></div>
 <div id="panel">
-  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.1515</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
+  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.1533</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
   <div id="prog"><div id="bar"><div></div></div><div id="msg"></div></div>   <!-- ゲージはどのタブでも見える -->
   <div class="body">
     <div id="topBar" style="display:flex;gap:6px;align-items:center;margin:2px 0 6px">   <!-- どのタブでも出す：🔍 地名さがし ＋ 🗑 ルート消去 -->
@@ -453,8 +453,8 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="legend"></div>
 <div id="qToast"></div>
 <div id="cdot" style="position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#000;box-shadow:0 0 0 1.5px #fff;z-index:950;pointer-events:none"></div>
-<button id="fStop" style="display:none;position:absolute;left:50%;bottom:calc(60px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1200;border:none;background:#d93025;color:#fff;border-radius:22px;padding:10px 20px;font-size:16px;font-weight:bold;box-shadow:0 2px 10px #0005">⏹ 計算を止める</button>
-<button id="fGo" style="display:none;position:absolute;left:50%;bottom:calc(60px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1200;border:none;background:#d93025;color:#fff;border-radius:22px;padding:10px 20px;font-size:16px;font-weight:bold;box-shadow:0 2px 10px #0005">🚲 ルートを作る</button>
+<button id="fStop" style="display:none;position:absolute;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1200;border:none;background:#d93025;color:#fff;border-radius:22px;padding:10px 20px;font-size:16px;font-weight:bold;box-shadow:0 2px 10px #0005">⏹ 計算を止める</button>
+<button id="fGo" style="display:none;position:absolute;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1200;border:none;background:#d93025;color:#fff;border-radius:22px;padding:10px 20px;font-size:16px;font-weight:bold;box-shadow:0 2px 10px #0005">🚲 ルートを作る</button>
 <div id="homeD" style="position:absolute;left:50%;bottom:36px;transform:translateX(-50%);z-index:1000;font-size:12px;font-weight:bold;color:#1a73e8;background:#fffffff0;border:1px solid #1a73e8;border-radius:12px;padding:2px 10px;white-space:nowrap;display:none;pointer-events:none"></div>
 <div id="blk" style="position:fixed;inset:0;z-index:5000;background:#000;color:#555;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:20px;font-weight:bold;text-align:center;padding:20px;touch-action:none">
   <div id="blkNav"></div><div id="blkAddr" style="font-size:16px"></div><div style="font-size:12px;color:#333;margin-top:20px">タッチで地図にもどるよ</div></div>
@@ -3987,7 +3987,7 @@ async function myExportBlob(pw) {   // 暗号化した中身（.enc）を作る�
     const k = localStorage.key(i); if (!k || !k.startsWith("hosomichi_")) continue;
     const v = localStorage.getItem(k); try { ls[k] = JSON.parse(v); } catch { ls[k] = v; lsRaw.push(k); }
   }
-  const out = { app: "hosomichi", kind: "mydata", ver: "1129.1515", at: new Date().toISOString(),
+  const out = { app: "hosomichi", kind: "mydata", ver: "1129.1533", at: new Date().toISOString(),
     localStorage: ls, lsRaw, hist: await idbDump("hosomichi_hist", "days"), foot: await idbDump("hosomichi_foot", "kv") };
   {   // 📷 写真（Blob）は JSON に入らないので、data:URL の文字にする
     const toUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
@@ -4382,12 +4382,12 @@ setInterval(() => {
   const b = $("fStop"), on = $("stop").style.display !== "none" && $("go").disabled && $("panel").classList.contains("min");
   if (b.style.display !== (on ? "" : "none")) b.style.display = on ? "" : "none";
   const lk = (() => { try { return loopKm(); } catch { return 0; } })();
-  const g = $("fGo"), gOn = !$("go").disabled && $("panel").classList.contains("min") && (lk || $("to").value.trim() !== "");
+  const g = $("fGo"), gOn = !cur && !$("go").disabled && $("panel").classList.contains("min") && (lk || $("to").value.trim() !== "");   // ルートがなくて、目的地が入っているときだけ
   if (gOn) {
     const sig = (lk ? "loop:" + lk : "") + "|" + $("from").value.trim() + "|" + $("via").value.trim() + "|" + $("to").value.trim();
     if (sig !== fGoSig) { fGoSig = sig; fGoUntil = Date.now() + 10000; }   // 経由地・目的地が変わった＝入れなおした、とみなして10秒だけ出す
   } else { fGoSig = ""; fGoUntil = 0; }
-  const show = gOn && Date.now() < fGoUntil;
+  const show = gOn;
   if (g.style.display !== (show ? "" : "none")) g.style.display = show ? "" : "none";
 }, 1000);
 $("bResume").onclick = () => {
@@ -8090,9 +8090,10 @@ function rejoinEnd(m) {   // 合流の道 ＋ 合流した所から先のルー�
 // ✋ ルートのアレンジ：つまみをドラッグして離すと、そこから1km先までの道をつなぎ直す（ナビ中・記録中はできない）
 var arrM = null;   // { mk: つまみ, old: もとのルート }
 function arrCanUse() { return !!cur && !cur.partial && !!cur.route && cur.route.length > 2 && !follow && wid === null; }
+const ARR_ON = false;   // ✋ アレンジのボタン：いまは消している（true にすると出る）
 function arrBtnUpdate() {
   const b = $("arrBtn"); if (!b) return;
-  b.style.display = cur && !cur.partial && cur.route && cur.route.length > 2 ? "" : "none";
+  b.style.display = ARR_ON && cur && !cur.partial && cur.route && cur.route.length > 2 ? "" : "none";
   b.disabled = !arrCanUse() && !arrM;
   b.title = follow || wid !== null ? "ナビ中・記録中はアレンジできないよ" : "ルートのつまみを動かして、道をつなぎ直す";
 }
