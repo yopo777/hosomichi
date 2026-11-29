@@ -2208,7 +2208,7 @@ function devStart(pts) { const cum = [0]; for (let i = 1; i < pts.length; i++) c
 function devAt(P) { const d = P.d, cum = P.cum; let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; const u = Math.min(1, (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1)); return [P.pts[i - 1][0] + (P.pts[i][0] - P.pts[i - 1][0]) * u, P.pts[i - 1][1] + (P.pts[i][1] - P.pts[i - 1][1]) * u]; }
 // 外れたあと：いちばん近いルートの点（うしろには戻らない）からつづける（見つからないときだけ使う）
 function devRejoin(R, c, from) { let bi = 0, bd = Infinity; for (let i = 0; i < R.length; i++) { if (c[i] < from - 100) continue; const d = hav(R[i], fakePos); if (d < bd) { bd = d; bi = i; } } return c[bi]; }
-function simPause() { clearInterval(simT); simT = null; if (job && job.rejoin) { try { $("stop").onclick(); } catch {} } /* 計算中のリルートも止める（終わってルートが差し替わるのを防ぐ） */ if (fakePos) lsSet("hosomichi_fake", fakePos); $("simGo").textContent = simD > 0 ? "▶ つづきから" : "▶ 走る"; }
+function simPause() { clearInterval(simT); simT = null; /* 自機の位置だけ止める（リルートの計算は続ける。終わったら止めているあいだでも、ルートは差し替わる） */ if (fakePos) lsSet("hosomichi_fake", fakePos); $("simGo").textContent = simD > 0 ? "▶ つづきから" : "▶ 走る"; }
 $("simMode").onchange = () => { simD = 0; simFor = null; devPath = null; simPause(); };
 $("simStop").onclick = () => { simPause(); simD = 0; simFor = null; devReset(); $("simGo").textContent = "▶ 走る"; };
 let simBusy = false, simCancel = false;   // 準備中（2本目・GPSを待つ間）は、二重に走らせない。準備中に押したら「止める」
@@ -2220,7 +2220,7 @@ $("simGo").onclick = async () => {
   let R, c, useAlt = false;
   const build = () => { R = useAlt ? altR : cur.nav; c = [0]; for (let i = 1; i < R.length; i++) c.push(c[i - 1] + hav(R[i - 1], R[i])); };
   const at = d => { let i = 1; while (i < c.length - 1 && c[i] < d) i++; const u = Math.min(1, (d - c[i - 1]) / ((c[i] - c[i - 1]) || 1)); return [R[i - 1][0] + (R[i][0] - R[i - 1][0]) * u, R[i - 1][1] + (R[i][1] - R[i - 1][1]) * u]; };
-  if (devFor !== cur) {   // 2本目のルートは、ルートがかわったときに作る（曲がりペナルティだけかえて・同じ出発と目的地）
+  if (devFor !== cur && !(altR && simD > 0)) {   // 2本目は、ためし走行を はじめるときに作る（走行の途中・一時停止のあとは作りなおさない＝ワープ防止）
     devFor = cur; altR = null; altMain = null; drawAlt();
     addLog("🧭 2本目のルートを作っているよ（曲がりペナルティをかえて計算）…", "i");
     const a = await wanderCall("altRoute", { s: cur.nav[0], g: cur.nav[cur.nav.length - 1] });
@@ -2231,7 +2231,11 @@ $("simGo").onclick = async () => {
   if (wantAlt && !altR) addLog("👻 2本目のルートがないので、通常ルートで走るよ", "w");
   useAlt = wantAlt && !!altR;   // 👻 影のルートを走るとき（外れる動きはしない）
   build();
-  if (simFor !== cur || simD >= c[c.length - 1]) { simFor = cur; simD = 0; }   // ルートが変わった・最後まで走った → はじめから
+  if (simD >= c[c.length - 1]) simD = 0;   // 最後まで走った → はじめから
+  if (simD > 0 && !devPath && fakePos) {   // 止めているあいだにルートが変わっても、いまの位置から先へつづける（ワープ防止）
+    let bi = 0, bd = Infinity; for (let i = 0; i < R.length; i++) { if (c[i] < simD - 150) continue; const d = hav(R[i], fakePos); if (d < bd) { bd = d; bi = i; } } simD = c[bi];
+  }
+  simFor = cur;
   setFake(devPath ? devAt(devPath) : at(simD));   // 外れている途中で止めたら、外れた道の続きから（ワープ防止）
   if (wid === null) {   // ◎ を押すとパネルがたたまれるので、もとにもどす
     const wasOpen = !$("panel").classList.contains("min");
