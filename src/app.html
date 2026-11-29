@@ -369,7 +369,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
       <div style="font-size:12px;margin:6px 0 8px;padding:6px 8px;border:1px solid #ddd;border-radius:8px">
         <b>🧪 ためし走行</b>
         <div style="font-size:11px;color:#666;margin-top:2px">作ったルートの上を ためしに自動で走るよ（テスト用）<span class="hq">?</span><div class="hd">🚲ルートタブで作ったルートの上を、ためしの現在地で自動で走るよ（GPSは使わないよ）。一時停止して、つづきから走れるよ。音声案内・スタンプ・📣SNSのテスト用。終わったら地図を長おし →「本当の現在地にもどす」</div></div>
-        <div class="btns" style="margin-top:4px;align-items:center"><select id="simMode" title="どの線を走るか" style="padding:6px;border:1px solid #ccc;border-radius:8px"><option value="main" selected>🚲 いつものルート</option><option value="alt">👻 2本目（影）のルート</option></select><select id="simSp" style="padding:6px;border:1px solid #ccc;border-radius:8px"><option value="5">ふつう（時速18km）</option><option value="10">×2</option><option value="15">×3</option><option value="25" selected>×5</option><option value="100">×20</option><option value="400">×80</option></select>
+        <div class="btns" style="margin-top:4px;align-items:center"><select id="simMode" title="どの線を走るか" style="padding:6px;border:1px solid #ccc;border-radius:8px"><option value="main" selected>🚲 通常ルート</option><option value="alt">👻 2本目（影）のルート</option></select><select id="simSp" style="padding:6px;border:1px solid #ccc;border-radius:8px"><option value="5">ふつう（時速18km）</option><option value="10">×2</option><option value="15">×3</option><option value="25" selected>×5</option><option value="100">×20</option><option value="400">×80</option></select>
           <button class="ib" id="simGo" style="font-size:12px">▶ 走る</button><button class="ib" id="simStop" style="font-size:12px">⏮ はじめから</button></div>
         
         <div style="font-size:11px;color:#888;margin-top:2px">⌨ パソコン：<b>Ctrl＋Alt＋Space</b>＝走る／一時停止</div>
@@ -2225,7 +2225,7 @@ $("simGo").onclick = async () => {
     else addLog("🧭 2本目のルートはできなかったよ", "w");
   }
   const wantAlt = $("simMode").value === "alt";
-  if (wantAlt && !altR) addLog("👻 2本目のルートがないので、いつものルートで走るよ", "w");
+  if (wantAlt && !altR) addLog("👻 2本目のルートがないので、通常ルートで走るよ", "w");
   useAlt = wantAlt && !!altR;   // 👻 影のルートを走るとき（外れる動きはしない）
   build();
   if (simFor !== cur || simD >= c[c.length - 1]) { simFor = cur; simD = 0; }   // ルートが変わった・最後まで走った → はじめから
@@ -2252,10 +2252,7 @@ $("simGo").onclick = async () => {
       if (devPath.d < devPath.cum[devPath.cum.length - 1]) { fakePos = devAt(devPath); feedFake(); return; }
       simD = devPath.rk >= 0 ? c[devPath.rk] : devRejoin(R, c, simD);   // 1本目のもどった点からつづける
       devPath = null;
-    } else if (altR && !useAlt) {
-      const P = altSeg();   // いま、2本目が1本目とちがう道を通っている所か
-      if (P) { devPath = P; addLog(`🧭 2本目の道で ルートを外れるよ（${Math.round(P.cum[P.cum.length - 1])}m）`, "w"); return; }
-    }
+    }   // 通常ルートは、ふつうにルート通りに走る（外れる動きはしない）
     simD = Math.min(c[c.length - 1], simD + v * dt / 1000);
     fakePos = at(simD); feedFake();
     if (simD >= c[c.length - 1]) { simPause(); $("simGo").textContent = "▶ 走る"; addLog("🧪 ためし走行おわり", "ok"); }
