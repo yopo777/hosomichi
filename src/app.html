@@ -4053,9 +4053,11 @@ function renderCfg() {
   h += "<h4>⛰ 坂道（のぼり）</h4>" + get(["slope"]) + '<div class="note">のぼり1mを、平らな道の何m分と数えるか<span class="hq">?</span><div class="hd">のぼり1mを、平らな道の何m分と数えるか（長いのぼりで疲れたくないとき。短い急な所は 下の⛰急坂？・🪜階段？ で）。くだりは気にしないよ（国土地理院の標高データを使うので、少しだけ時間がかかるよ）</div></div>';
   h += "<h4>👍 通りたい・⚠ 通りたくない（かけ算）</h4>" + get(["kodo"]) + '<div class="note">旧東海道みたいな旧街道を、遠回りしても通るよ<span class="hq">?</span><div class="hd">旧東海道・旧中山道・甲州道中みたいな旧街道を、遠回りしても通るよ（×0.6 なら 1m を 0.6m 分と数える）。「国道○号旧道」みたいなバイパスにされた旧道は半分くらいの効き目。国道1号みたいな幹線国道は、むかしの街道でも対象外だよ。気にしない以外にすると、計算が少しおそくなるよ</div></div>' + get(["paintPen"]) + '<div class="note">まだ塗っていない道を通るルートにするよ<span class="hq">?</span><div class="hd">もう塗った道（👣足あと・今日の分も）を さけて、まだ塗っていない道を通るルートにするよ。行き止まりや遠回りもふえるので、塗りたいときだけ</div></div>' + get(["avoidPen"]) + '<div class="note">印のいちばん近い道を、何倍の長さと数えるか<span class="hq">?</span><div class="hd">地図を長おし →「⚠ 通りたくない」でつけた印の、いちばん近い道（12m以内）を、その道まるごと 何倍の長さと数えるか（×5 なら 100m の道を 500m 分）。「🚫 通れない」の印は、いつも通らないよ</div></div>';
   h += '<div style="margin-top:8px;padding-top:6px;border-top:1px solid #ddd"><label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:bold"><input type="checkbox" id="cfgAutoRj"' + (cfg.autoRj !== false ? " checked" : "") + '>オートリルートをする</label><div class="note">外れたら3秒後に、自動で ルートにもどる道を作るよ。オフのときだけ「ルートにもどる」ボタンが出るよ</div></div>';
+  h += '<div style="margin-top:6px;font-size:13px">オートリルートの合流：いまから <select id="cfgRejoinKm">' + [1, 2, 3, 4, 5].map(k => '<option value="' + k + '"' + (k === (+cfg.rejoinKm || 2) ? ' selected' : '') + '>' + k + 'km</option>').join('') + '</select> 先</div>';
   h += '<div class="note" style="margin-top:6px">設定はこの端末におぼえておくよ。変えたらもう一度「ルートを作る」を押してね</div>';
   $("cfgBox").innerHTML = h; cfgDeps();
   $("cfgAutoRj").onchange = e => { cfg.autoRj = e.target.checked; saveCfg(); };
+  $("cfgRejoinKm").onchange = e => { cfg.rejoinKm = +e.target.value; saveCfg(); };
 
 }
 // 設定の中の小さいタブ（最後に開いたものをおぼえておく）
@@ -5086,7 +5088,8 @@ function backWord(off) {   // 「ルートは右の方向、200メートルで�
   return `ルートは${a < 35 ? "前" : a > 145 ? "うしろ" : d > 0 ? "右" : "左"}の方向、${m}メートルです`;
 }
 let offSince = 0;   // 🤖 外れはじめた時刻（自動でルートにもどる用）
-// もどる予定の点：出発＝いまの位置、合流＝いまの進み具合から1km先（ルートの上）
+function rejoinM() { return (+cfg.rejoinKm || 2) * 1000; }   // リルートの合流：いまの進み具合から、設定の km 先（初期値 2km）
+// もどる予定の点：出発＝いまの位置、合流＝いまの進み具合から設定の km 先（ルートの上）
 // 進んでいる向き：20m動くたびに、直前の20m分の向きを覚える（止まっているあいだは、前の向きのまま）
 let hdgRef = null, hdgVec = null;
 function headingNow(m) {
@@ -5096,7 +5099,7 @@ function headingNow(m) {
 }
 function rejoinPlan() {
   const R = cur.route, along = navAlong || 0;
-  let ti = cum.findIndex(c => c >= along + 1000); if (ti < 0 || ti >= R.length) ti = R.length - 1;
+  let ti = cum.findIndex(c => c >= along + rejoinM()); if (ti < 0 || ti >= R.length) ti = R.length - 1;
   // 戻る先は、いま進んでいる向きの前方にある点にする（うしろの点を選ばない）
   const m = me ? [me.getLatLng().lat, me.getLatLng().lng] : null, v = m ? headingNow(m) : null;
   if (v && (v[0] || v[1])) {
