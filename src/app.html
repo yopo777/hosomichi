@@ -311,6 +311,8 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
         <label style="display:flex;align-items:center;gap:6px;font-weight:bold"><input type="checkbox" id="vcOn">🗣 音声で案内（ナビ中）<span class="pw u">⚡小</span></label>
         <div style="font-size:11px;color:#666;margin-top:2px">曲がる手前と、ルートから外れたときに しゃべるよ<span class="hq">?</span><div class="hd">曲がる所の手前（100mくらい・まもなく）と、ルートから外れたときにしゃべるよ（ゴールでは言わないよ）。道なりのカーブは案内しないよ（前に作ったルートは線の形から見つけるので、カーブでもしゃべることがあるよ。作りなおすと直るよ）</div></div>
         <div class="btns" style="margin-top:4px"><button class="ib" id="vcTest" style="font-size:12px">🔊 ためしに聞く</button></div>
+        <div style="margin-top:6px"><div style="font-weight:bold">🔊 声<span class="hq">?</span><div class="hd">パソコンやブラウザに入っている日本語の声から選べるよ。「自動」は Google 日本語 があればそれを使うよ</div></div><select id="cfgVoice" style="width:100%;font-size:13px;margin-top:2px"></select>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:4px">速さ <input type="range" id="cfgRate" min="0.7" max="1.5" step="0.05" style="flex:1"><span id="cfgRateV" style="min-width:36px">1.05</span></div></div>
         <div style="font-weight:bold;margin-top:6px">🏯 名所の近くに来たら教える<span class="pw u">⚡小</span></div>
         <div style="margin-top:2px">きょり：<label style="margin-right:10px"><input type="radio" name="vcSpotR" value="0"> しない</label><label style="margin-right:10px"><input type="radio" name="vcSpotR" value="100"> 100m</label><label style="margin-right:10px"><input type="radio" name="vcSpotR" value="300"> 300m</label><label><input type="radio" name="vcSpotR" value="500"> 500m</label></div>
         <div style="font-size:11px;color:#666;margin-top:2px">神社・お寺・名所などの近くで 教えてくれるよ<span class="hq">?</span><div class="hd">神社・お寺・城・名所・展望・古墳・湧き水…（「めぐる」）の近くを通ると「近くに〇〇があります」と言うよ</div></div>
@@ -4051,16 +4053,10 @@ function renderCfg() {
   h += "<h4>⛰ 坂道（のぼり）</h4>" + get(["slope"]) + '<div class="note">のぼり1mを、平らな道の何m分と数えるか<span class="hq">?</span><div class="hd">のぼり1mを、平らな道の何m分と数えるか（長いのぼりで疲れたくないとき。短い急な所は 下の⛰急坂？・🪜階段？ で）。くだりは気にしないよ（国土地理院の標高データを使うので、少しだけ時間がかかるよ）</div></div>';
   h += "<h4>👍 通りたい・⚠ 通りたくない（かけ算）</h4>" + get(["kodo"]) + '<div class="note">旧東海道みたいな旧街道を、遠回りしても通るよ<span class="hq">?</span><div class="hd">旧東海道・旧中山道・甲州道中みたいな旧街道を、遠回りしても通るよ（×0.6 なら 1m を 0.6m 分と数える）。「国道○号旧道」みたいなバイパスにされた旧道は半分くらいの効き目。国道1号みたいな幹線国道は、むかしの街道でも対象外だよ。気にしない以外にすると、計算が少しおそくなるよ</div></div>' + get(["paintPen"]) + '<div class="note">まだ塗っていない道を通るルートにするよ<span class="hq">?</span><div class="hd">もう塗った道（👣足あと・今日の分も）を さけて、まだ塗っていない道を通るルートにするよ。行き止まりや遠回りもふえるので、塗りたいときだけ</div></div>' + get(["avoidPen"]) + '<div class="note">印のいちばん近い道を、何倍の長さと数えるか<span class="hq">?</span><div class="hd">地図を長おし →「⚠ 通りたくない」でつけた印の、いちばん近い道（12m以内）を、その道まるごと 何倍の長さと数えるか（×5 なら 100m の道を 500m 分）。「🚫 通れない」の印は、いつも通らないよ</div></div>';
   h += '<div style="margin-top:8px;padding-top:6px;border-top:1px solid #ddd"><label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:bold"><input type="checkbox" id="cfgAutoRj"' + (cfg.autoRj !== false ? " checked" : "") + '>オートリルートをする</label><div class="note">外れたら3秒後に、自動で ルートにもどる道を作るよ。オフのときだけ「ルートにもどる」ボタンが出るよ</div></div>';
-  h += '<div style="margin-top:8px;padding-top:6px;border-top:1px solid #ddd"><div style="font-size:13px;font-weight:bold;margin-bottom:4px">🔊 声</div><select id="cfgVoice" style="width:100%;font-size:14px"></select>'
-    + '<div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px">速さ <input type="range" id="cfgRate" min="0.7" max="1.5" step="0.05" value="' + lsGet("hosomichi_voice_rate", 1.05) + '" style="flex:1"><span id="cfgRateV">' + (+lsGet("hosomichi_voice_rate", 1.05)).toFixed(2) + '</span></div>'
-    + '<button id="cfgVoiceTest" style="margin-top:6px">▶ 声をためす</button><div class="note">声の種類は、パソコンやブラウザに入っている日本語の声から選べるよ</div></div>';
   h += '<div class="note" style="margin-top:6px">設定はこの端末におぼえておくよ。変えたらもう一度「ルートを作る」を押してね</div>';
   $("cfgBox").innerHTML = h; cfgDeps();
   $("cfgAutoRj").onchange = e => { cfg.autoRj = e.target.checked; saveCfg(); };
-  fillVoiceSel();
-  $("cfgVoice").onchange = e => lsSet("hosomichi_voice_name", e.target.value);
-  $("cfgRate").oninput = e => { lsSet("hosomichi_voice_rate", +e.target.value); $("cfgRateV").textContent = (+e.target.value).toFixed(2); };
-  $("cfgVoiceTest").onclick = () => say("ルートから外れています");
+
 }
 // 設定の中の小さいタブ（最後に開いたものをおぼえておく）
 function showStab(k) { for (const el of document.querySelectorAll("#stabs button,.spane")) el.classList.toggle("on", el.dataset.s === k); lsSet("hosomichi_stab", k); }
@@ -4463,6 +4459,12 @@ function fillVoiceSel() {
   sel.innerHTML = `<option value="">自動（${autoVoice(list)?.name || "日本語の声"}）</option>` + list.map(v => `<option value="${v.name}"${v.name === cur ? " selected" : ""}>${v.name}</option>`).join("");
 }
 try { speechSynthesis.onvoiceschanged = fillVoiceSel; } catch {}
+(function voiceSetupInit() {
+  fillVoiceSel();
+  $("cfgRate").value = lsGet("hosomichi_voice_rate", 1.05); $("cfgRateV").textContent = (+$("cfgRate").value).toFixed(2);
+  $("cfgVoice").onchange = e => lsSet("hosomichi_voice_name", e.target.value);
+  $("cfgRate").oninput = e => { lsSet("hosomichi_voice_rate", +e.target.value); $("cfgRateV").textContent = (+e.target.value).toFixed(2); };
+})();
 // 🏯 名所の近くを通ったら声で教える（0=しない 1=有名な所だけ 2=いろいろ）。同じ所は1回だけ
 let vcSpot = +lsGet("hosomichi_vcspot", 0) || 0, vcMachi = !!lsGet("hosomichi_vcmachi", +lsGet("hosomichi_vcspot", 0) === 2);   // 名所（0/1/2）と施設（on/off）は別々
 // 施設・公園・橋は1つのスイッチ（前に公園か橋だけオンにしていた人もオンにする）
