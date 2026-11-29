@@ -228,7 +228,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="map"></div>
 <div id="ring"></div>
 <div id="panel">
-  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.0031</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
+  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.0952</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
   <div id="prog"><div id="bar"><div></div></div><div id="msg"></div></div>   <!-- ゲージはどのタブでも見える -->
   <div class="body">
     <div id="topBar" style="display:flex;gap:6px;align-items:center;margin:2px 0 6px">   <!-- どのタブでも出す：🔍 地名さがし ＋ 🗑 ルート消去 -->
@@ -3984,7 +3984,7 @@ async function myExportBlob(pw) {   // 暗号化した中身（.enc）を作る�
     const k = localStorage.key(i); if (!k || !k.startsWith("hosomichi_")) continue;
     const v = localStorage.getItem(k); try { ls[k] = JSON.parse(v); } catch { ls[k] = v; lsRaw.push(k); }
   }
-  const out = { app: "hosomichi", kind: "mydata", ver: "1129.0031", at: new Date().toISOString(),
+  const out = { app: "hosomichi", kind: "mydata", ver: "1129.0952", at: new Date().toISOString(),
     localStorage: ls, lsRaw, hist: await idbDump("hosomichi_hist", "days"), foot: await idbDump("hosomichi_foot", "kv") };
   {   // 📷 写真（Blob）は JSON に入らないので、data:URL の文字にする
     const toUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
@@ -8068,23 +8068,24 @@ function arrDrop() {
   let ti = cum.findIndex((cv, i) => i > ia && cv >= cum[ia] + 1000); if (ti < 0 || ti >= R.length) ti = R.length - 1;
   if (ti <= ia) { arrExit(); setMsg("ここは おわりの点だから、動かせないよ", true); return; }
   arrExit();
-  job = { g: R[ti], cfg: structuredClone(cfg), prefix: null, loop: 0, rejoin: { old, ti, from: R[ia], pre: ia } };
+  job = { g: R[ti], cfg: structuredClone(cfg), prefix: null, loop: 0, rejoin: { old, ti, from: q, pre: ia } };
   $("rjBtn").style.display = "none"; $("stop").style.display = ""; setMsg("✋ つなぎ直す道をさがしているよ…");
   addLog("✋ アレンジで、いまの点から1km先までつなぎ直すよ", "h");
   $("go").disabled = $("msnGo").disabled = true; tStart = Date.now(); lastProg = { stage: 1, msg: "✋ つなぎ直す道" };
   clearInterval(tickTimer); tickTimer = setInterval(showProg, 250);
-  rtDrop = false; worker.postMessage({ s: R[ia], g: R[ti], cfg: job.cfg, blocks: blocks.filter(b => !BLK_SOFT(b.r)).map(b => b.p), oks: blocks.filter(b => BLK_FIX(b.r)).map(b => [...b.p, b.r]), avoids: blocks.filter(b => b.r === "a").map(b => b.p), prefers: blocks.filter(b => b.r === "w").map(b => b.p), loop: 0, poi: null, via: null });
+  rtDrop = false; worker.postMessage({ s: q, g: R[ti], cfg: job.cfg, blocks: blocks.filter(b => !BLK_SOFT(b.r)).map(b => b.p), oks: blocks.filter(b => BLK_FIX(b.r)).map(b => [...b.p, b.r]), avoids: blocks.filter(b => b.r === "a").map(b => b.p), prefers: blocks.filter(b => b.r === "w").map(b => b.p), loop: 0, poi: null, via: null });
 }
 function arrEnd(m) {   // つなぎ直した結果を、ルートに入れる（前は残す・あとは残す）
   const { old, ti, pre } = job.rejoin; job = null;
   clearInterval(tickTimer); $("go").disabled = $("msnGo").disabled = false; $("stop").style.display = "none";
+  $("bar").classList.remove("run"); setBar(1);   // ゲージを最後まで（終わったらしまう）
   if (m.type !== "done") { setMsg(m.type === "error" ? "道がつながらなかったよ：" + m.msg : "止めたよ", m.type === "error"); return; }
   const R = old.route, mr = m.route || [], head = R.slice(0, pre + 1), rest = R.slice(ti + 1);
-  const route = head.concat(mr.slice(1), rest);   // mr の最初の点は R[pre] と同じなので ひとつ飛ばす
+  const route = head.concat(mr, rest);   // 手前 → ドロップした点（mr の最初）→ 1km先 → 残り
   const keepPts = head.concat(rest), keep = p => keepPts.some(q => hav(q, p) < 3);
   let plen = 0; for (let i = 1; i < head.length; i++) plen += hav(head[i - 1], head[i]);
   let rlen = 0; for (let i = 1; i < rest.length; i++) rlen += hav(rest[i - 1], rest[i]);
-  const kc = old.kc && m.ek ? old.kc.slice(0, pre).concat(m.ek.map(kcOf), old.kc.slice(ti)) : null;
+  const kc = old.kc && m.ek ? old.kc.slice(0, pre).concat([old.kc[pre]], m.ek.map(kcOf), old.kc.slice(ti)) : null;   // 手前→ドロップ点の辺は、手前の最後の辺の色をつかう
   const tp = old.tp && m.tp ? m.tp.concat(old.tp.filter(keep)) : null;
   const n = { ...old, route, kc: null, ek: undefined, tp, opts: null, short: null, slen: 0, resume: null, partial: false, tent: null,
     ok: (m.ok || []).concat((old.ok || []).filter(keep)), xw: (m.xw || []).concat((old.xw || []).filter(keep)), ng: (m.ng || []).concat((old.ng || []).filter(keep)),
