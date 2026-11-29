@@ -228,7 +228,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="map"></div>
 <div id="ring"></div>
 <div id="panel">
-  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.1501</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
+  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1129.1505</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
   <div id="prog"><div id="bar"><div></div></div><div id="msg"></div></div>   <!-- ゲージはどのタブでも見える -->
   <div class="body">
     <div id="topBar" style="display:flex;gap:6px;align-items:center;margin:2px 0 6px">   <!-- どのタブでも出す：🔍 地名さがし ＋ 🗑 ルート消去 -->
@@ -3985,7 +3985,7 @@ async function myExportBlob(pw) {   // 暗号化した中身（.enc）を作る�
     const k = localStorage.key(i); if (!k || !k.startsWith("hosomichi_")) continue;
     const v = localStorage.getItem(k); try { ls[k] = JSON.parse(v); } catch { ls[k] = v; lsRaw.push(k); }
   }
-  const out = { app: "hosomichi", kind: "mydata", ver: "1129.1501", at: new Date().toISOString(),
+  const out = { app: "hosomichi", kind: "mydata", ver: "1129.1505", at: new Date().toISOString(),
     localStorage: ls, lsRaw, hist: await idbDump("hosomichi_hist", "days"), foot: await idbDump("hosomichi_foot", "kv") };
   {   // 📷 写真（Blob）は JSON に入らないので、data:URL の文字にする
     const toUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
@@ -6962,9 +6962,16 @@ function renderCfg() {
   h += "<h4>⛰ 坂道（のぼり）</h4>" + get(["slope"]) + '<div class="note">のぼり1mを、平らな道の何m分と数えるか<span class="hq">?</span><div class="hd">のぼり1mを、平らな道の何m分と数えるか（長いのぼりで疲れたくないとき。短い急な所は 下の⛰急坂？・🪜階段？ で）。くだりは気にしないよ（国土地理院の標高データを使うので、少しだけ時間がかかるよ）</div></div>';
   h += "<h4>👍 通りたい・⚠ 通りたくない（かけ算）</h4>" + get(["kodo"]) + '<div class="note">旧東海道みたいな旧街道を、遠回りしても通るよ<span class="hq">?</span><div class="hd">旧東海道・旧中山道・甲州道中みたいな旧街道を、遠回りしても通るよ（×0.6 なら 1m を 0.6m 分と数える）。「国道○号旧道」みたいなバイパスにされた旧道は半分くらいの効き目。国道1号みたいな幹線国道は、むかしの街道でも対象外だよ。気にしない以外にすると、計算が少しおそくなるよ</div></div>' + get(["paintPen"]) + '<div class="note">まだ塗っていない道を通るルートにするよ<span class="hq">?</span><div class="hd">もう塗った道（👣足あと・今日の分も）を さけて、まだ塗っていない道を通るルートにするよ。行き止まりや遠回りもふえるので、塗りたいときだけ</div></div>' + get(["avoidPen"]) + '<div class="note">印のいちばん近い道を、何倍の長さと数えるか<span class="hq">?</span><div class="hd">地図を長おし →「⚠ 通りたくない」でつけた印の、いちばん近い道（12m以内）を、その道まるごと 何倍の長さと数えるか（×5 なら 100m の道を 500m 分）。「🚫 通れない」の印は、いつも通らないよ</div></div>';
   h += '<div style="margin-top:8px;padding-top:6px;border-top:1px solid #ddd"><label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:bold"><input type="checkbox" id="cfgAutoRj"' + (cfg.autoRj !== false ? " checked" : "") + '>オートリルートをする</label><div class="note">外れたら3秒後に、自動で ルートにもどる道を作るよ。オフのときだけ「ルートにもどる」ボタンが出るよ</div></div>';
+  h += '<div style="margin-top:8px;padding-top:6px;border-top:1px solid #ddd"><div style="font-size:13px;font-weight:bold;margin-bottom:4px">🔊 声</div><select id="cfgVoice" style="width:100%;font-size:14px"></select>'
+    + '<div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px">速さ <input type="range" id="cfgRate" min="0.7" max="1.5" step="0.05" value="' + lsGet("hosomichi_voice_rate", 1.05) + '" style="flex:1"><span id="cfgRateV">' + (+lsGet("hosomichi_voice_rate", 1.05)).toFixed(2) + '</span></div>'
+    + '<button id="cfgVoiceTest" style="margin-top:6px">▶ 声をためす</button><div class="note">声の種類は、パソコンやブラウザに入っている日本語の声から選べるよ</div></div>';
   h += '<div class="note" style="margin-top:6px">設定はこの端末におぼえておくよ。変えたらもう一度「ルートを作る」を押してね</div>';
   $("cfgBox").innerHTML = h; cfgDeps();
   $("cfgAutoRj").onchange = e => { cfg.autoRj = e.target.checked; saveCfg(); };
+  fillVoiceSel();
+  $("cfgVoice").onchange = e => lsSet("hosomichi_voice_name", e.target.value);
+  $("cfgRate").oninput = e => { lsSet("hosomichi_voice_rate", +e.target.value); $("cfgRateV").textContent = (+e.target.value).toFixed(2); };
+  $("cfgVoiceTest").onclick = () => say("ルートから外れています");
 }
 // 設定の中の小さいタブ（最後に開いたものをおぼえておく）
 function showStab(k) { for (const el of document.querySelectorAll("#stabs button,.spane")) el.classList.toggle("on", el.dataset.s === k); lsSet("hosomichi_stab", k); }
@@ -7350,12 +7357,21 @@ let sayHi = 0;
 function say(t, hi) {
   try {
     if (!hi && Date.now() < sayHi) return;
-    const u = new SpeechSynthesisUtterance(t); u.lang = "ja-JP"; u.rate = 1.05; u.volume = 1;
-    const v = speechSynthesis.getVoices().find(v => /^ja/i.test(v.lang)); if (v) u.voice = v;
+    const u = new SpeechSynthesisUtterance(t); u.lang = "ja-JP"; u.rate = lsGet("hosomichi_voice_rate", 1.05); u.volume = 1;
+    const vn = lsGet("hosomichi_voice_name", ""), vs = speechSynthesis.getVoices();
+    const v = (vn && vs.find(x => x.name === vn)) || vs.find(x => /^ja/i.test(x.lang)); if (v) u.voice = v;
     if (hi) { sayHi = Date.now() + 12000; u.onend = u.onerror = () => { sayHi = Date.now() + 500; }; }
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch {}
 }
+// 🔊 声の選択：ブラウザ・パソコンにある日本語の声から選ぶ（「自動」はいちばん最初に見つかった声）
+function fillVoiceSel() {
+  const sel = $("cfgVoice"); if (!sel) return;
+  const cur = lsGet("hosomichi_voice_name", "");
+  const list = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang));
+  sel.innerHTML = '<option value="">自動（いちばん最初に見つかった声）</option>' + list.map(v => `<option value="${v.name}"${v.name === cur ? " selected" : ""}>${v.name}</option>`).join("");
+}
+try { speechSynthesis.onvoiceschanged = fillVoiceSel; } catch {}
 // 🏯 名所の近くを通ったら声で教える（0=しない 1=有名な所だけ 2=いろいろ）。同じ所は1回だけ
 let vcSpot = +lsGet("hosomichi_vcspot", 0) || 0, vcMachi = !!lsGet("hosomichi_vcmachi", +lsGet("hosomichi_vcspot", 0) === 2);   // 名所（0/1/2）と施設（on/off）は別々
 // 施設・公園・橋は1つのスイッチ（前に公園か橋だけオンにしていた人もオンにする）
@@ -8415,13 +8431,34 @@ const ISSUES = [
     "家でルートを作ってから出かける。直すなら「ルートのまわりの地図を先に入れておく」（地図サービスのルールを確かめてから）"],
   ["⛰ すごく急な坂が 🪜階段？になる", "標高で 15mの間に30%より急な所は 🪜階段？にしているので、すごく急な坂も階段あつかいになって 通らないことがあるよ（階段を坂とまちがえるよりは ましなので、迷ったら階段にしているの）。",
     "🪜をタップ →「🪜✕ 階段じゃない」で ⛰急坂？に、⛰をタップ →「🪜✓ 階段だった」で 🪜階段？にできるよ（📌スポットに入るよ。あとで見分け方を直すときの答え合わせにもなるよ）"],
-  ["↩ リルートがいまいち", "ルートから外れたときのリルートは、ルートの「400m先」にもどる道を探すよ。だから、近くにもどれる所があっても遠回りになったり、もどり先がへんな所になったりするの。",
-    "いまは地図を見て自分でもどる。直すなら「いちばん近いルート上の点＋100m先」にもどるようにする案があるよ"],
   ["➡️ シンプルパスは ためし", "曲がらずに遠くまで続く細い道を、OSMのデータから自動で見つけたものだよ。いまは関東の人の多い市区のまわりだけで、遠回りになりすぎないか・住宅街で迷わないかは まだ走って確かめていないの。",
     "使ってみて へんな道に案内されたら 教えてね。⚙設定の「🚲 自転車道」の いちばん下で 倍率を「気にしない」にすれば 使わないよ。ほかの地域は データを作りたせば広げられるよ"],
 ];
 // 🆕 更新履歴：pushするたびに、日付時刻と変更点を1行ずつ足す（新しいものを上に）
 const UPDATES = [
+  ["2026-11-29 15:01", "🧹 リルートのあとに、青い点線の網掛けが残らないようにした"],
+  ["2026-11-29 14:38", "↩ リルートの復帰点を、進んでいる向きの前方から選ぶようにした。声は「リルートします」、完了はピロリんだけ"],
+  ["2026-11-29 14:29", "⏸ 一時停止は自機だけ止める。リルートの計算は続ける（再開は今の位置から先へつなぐ）"],
+  ["2026-11-29 13:55", "🧭 影のルートを、いまのルートの出発・目的地で作りなおす（途中で切れないように）"],
+  ["2026-11-29 11:21", "↩ オートリルートを、一時停止中や影のルートの中でも使えるようにした"],
+  ["2026-11-29 10:58", "↩ リルート停止は、再開かナビ終了まで残る。ゴールに着いたら「到着しました」。横断の声は「道路を横断します。クルマに注意」"],
+  ["2026-11-29 10:35", "↩ リルートの中止・再開ボタン（オートのとき）。外れ中と戻ってすぐの曲がり案内は止める。リルート完了でピロリん"],
+  ["2026-11-29 10:23", "🧭 ためし走行の「いつものルート」を「通常ルート」に変えた（ルート通りに走る）"],
+  ["2026-11-29 10:03", "✋ アレンジの直線部分を、道にそって2回に分けて計算する"],
+  ["2026-11-29 09:54", "✋ アレンジでドロップした点を通るように直した。ゲージも最後まで進む"],
+  ["2026-11-29 00:32", "✋ ルートのアレンジ（つまみを動かして離すと、1km先までつなぎ直す。ナビ中・記録中は使えない）"],
+  ["2026-11-29 00:05", "🚲 オートリルートを道の好みの一番下に移した（初期値はオン）"],
+  ["2026-11-28 23:55", "↩ リルート後の色分けを直し、古いルートの手前の横断印を外す"],
+  ["2026-11-28 23:48", "↩ リルートの出発を現在地にして、合流は1km先のルート上の点にした"],
+  ["2026-11-28 23:41", "↩ もどる予定の点（出発・合流）を地図に出すようにした"],
+  ["2026-11-28 22:53", "🧭 ためし走行：外れたら3秒後に「ルートにもどる」を自動で押すチェックを足した（はじめはオフ）"],
+  ["2026-11-28 16:27", "🧭 ためし走行：走っている途中でルートを消したら、やめて本当の現在地にもどす"],
+  ["2026-11-28 16:10", "🧭 ためし走行の速さに ×2・×3 を足した"],
+  ["2026-11-28 16:02", "🧭 ためし走行：通常ルート／2本目（影）のルートを選べる。2本目は薄い点線で地図に出す"],
+  ["2026-11-28 15:57", "🧭 ためし走行：2本目のルートで外れて走る（外れる率は廃止）"],
+  ["2026-11-28 15:38", "🧭 ためし走行：外れたあと、道づたいでルートにもどる（瞬間移動をやめた）"],
+  ["2026-11-28 15:27", "🧭 ためし走行：分かれ道を飛ばす不具合を直した"],
+  ["2026-11-28 15:20", "🧭 ためし走行：外れる率のしらべをログに出すようにした"],
   ["2026-11-28 11:15", "🧭 ためし走行に「外れる率」を足した（分かれ道でルートを外れて走る・テスト用）"],
   ["2026-11-28 00:13", "押したときに現在地がないなら、1回だけ取りにいくようにした（押した直後は真っ青で点滅）"],
   ["2026-11-28 00:13", "ルートがないときのボタン名を「記録開始・記録終了」に変えた"],
