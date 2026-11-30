@@ -960,7 +960,10 @@ function analyze(G, path) {
   const ok = [], xw = [], ng = [], ngIdx = [], xvia = [], kinds = {}, ek = [], tp = []; let len = 0, turns = 0;
   for (let i = 1; i < path.length; i++) {
     const e = edge(G, path[i - 1], path[i]); len += e.L; kinds[e.k] = (kinds[e.k] || 0) + e.L; ek.push(e.dk ? e.k + "\u0001" + e.dk : e.k);
-    if (e.k === "階段？" || e.blk) log(`🔎 ルートの区間：${e.k}・${Math.round(e.L)}m・通らない印=${e.blk ? "あり" : "なし"}・並行する道=${G.adj[path[i - 1]].filter(x => x.v === path[i]).length}本`, e.blk ? "w" : "h");   // デバッグ用（階段？の区間を見る）
+    if (e.k === "階段？" || e.blk || /階段/.test(e.k)) {   // デバッグ用：階段っぽい区間は、点の番号と、同じ2点をつなぐ道ぜんぶ（道の番号・印）を出す
+      const par = G.adj[path[i - 1]].filter(x => x.v === path[i]).map(x => `道${x.w}[${x.k}${x.blk ? "・通らない" : ""}${x.dk ? "・" + x.dk : ""}]`);
+      log(`🔎 ルートの区間：点${path[i - 1]}→${path[i]}・${Math.round(e.L)}m・${e.k}・通らない印=${e.blk ? "あり" : "なし"}・同じ2点の道 ${par.length}本: ${par.join(" ")}`, e.blk ? "w" : "h");
+    }
   }
   for (let i = 1; i < path.length - 1; i++) {
     if (edge(G, path[i - 1], path[i]).w !== edge(G, path[i], path[i + 1]).w && isTurn(G, path[i - 1], path[i], path[i + 1])) turns++;
