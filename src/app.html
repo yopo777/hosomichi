@@ -3605,7 +3605,8 @@ async function trkPast() {
   for (const c of T.querySelectorAll(".calD[data-k]")) if (c.dataset.k) c.onclick = async () => {
     const k = c.dataset.k;
     if (ride && dkey(ride.t0) === k && k === today) return trkDay(ride, false);
-    const R = await histGet(k); if (R) trkDay(R, false);
+    try { const R = await histGet(k); if (R) await trkDay(R, false); else addLog(`🗓 ${k} の記録が見つからなかったよ`, "w"); }
+    catch (e) { addLog(`🗓 ${k} の軌跡を開けなかったよ：${e && e.message || e}`, "w"); }   // 開けないときは、わけを出す
   };
 }
 // 1日分の軌跡を見る（今日＝ride、過去＝保存した記録）。地図の画像・数字・通った所
