@@ -2413,12 +2413,14 @@ function applySlope(G, k, stK, slK, count) {   // count：数だけ返す（📍
         }
         if (!fix) marks.push([+mla.toFixed(6), +mlo.toFixed(6), stair ? 1 : 0, Math.round(gr * 100), +dh.toFixed(1), Math.round(L), why]); }   // 階段じゃない／階段だった の印がある道は マークを出さない（印と同じ所に かさなるので）
       for (let i = 1; i < path.length; i++) for (const [u, v] of [[path[i - 1], path[i]], [path[i], path[i - 1]]]) {
-        const e = edge(u, v); if (!e) continue;
+        for (const e of G.adj[u]) {   // 同じ2点をつなぐ道が 2本以上あるとき（歩道と車道が重なる等）は ぜんぶに印をつける（まえは 1本目だけだった）
+        if (e.v !== v) continue;
         // 🪨 走りにくい の理由：前の倍率（rg）と くらべて 大きいほうにして、ほかの理由とは 足し算のまま
         const K = stair ? stK : slK, rg = e.rg || 1, sm = e.sm || e.c / e.L;
         if (K === "no") { e.c *= 1e4; if (stair) e.blk = true; }   // 階段？の「通らない」は、ほかに道がなければ ルートなし（ぜったい通らない）
         else if ((+K || 1) > rg) { const s2 = sm + (+K || 1) - rg; e.c *= s2 / sm; e.sm = s2; e.rg = +K; }
         if (stair) { e.k = "階段？"; e.dk = "steps"; }
+        }
       }
     }
   }
