@@ -228,7 +228,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="map"></div>
 <div id="ring"></div>
 <div id="panel">
-  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1130.1046</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
+  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1130.1051</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
   <div id="prog"><div id="bar"><div></div></div><div id="msg"></div></div>   <!-- ゲージはどのタブでも見える -->
   <div class="body">
     <div id="topBar" style="display:flex;gap:6px;align-items:center;margin:2px 0 6px">   <!-- どのタブでも出す：🔍 地名さがし ＋ 🗑 ルート消去 -->
@@ -3770,7 +3770,7 @@ const fakeUi = () => {
   if (lsGet("hosomichi_ver", null) !== v) { if (fakePos) { fakePos = null; lsSet("hosomichi_fake", null); setTimeout(() => addLog("🧪 新しい版なので、ためしの現在地をやめて本当の現在地にもどしたよ", "m")); } lsSet("hosomichi_ver", v); }
 }
 fakeUi();
-function feedFake() { if (fakePos) onPos({ coords: { latitude: fakePos[0], longitude: fakePos[1], accuracy: 5, heading: null, speed: null }, timestamp: Date.now() }); }
+function feedFake() { if (fakePos) onPos({ coords: { latitude: fakePos[0], longitude: fakePos[1], accuracy: 5, heading: null, speed: null }, timestamp: Date.now() }); if (simT && Date.now() - addrT >= 2000) showAddr(); }   // ためし走行中は、住所を2秒ごとに出す
 function setFake(p) {
   fakePos = p; lsSet("hosomichi_fake", p); fakeUi();
   addLog(p ? `🧪 ためしの現在地: ${p[0].toFixed(5)},${p[1].toFixed(5)}` : "🧪 本当の現在地にもどしたよ", "m");
@@ -3987,7 +3987,7 @@ async function myExportBlob(pw) {   // 暗号化した中身（.enc）を作る�
     const k = localStorage.key(i); if (!k || !k.startsWith("hosomichi_")) continue;
     const v = localStorage.getItem(k); try { ls[k] = JSON.parse(v); } catch { ls[k] = v; lsRaw.push(k); }
   }
-  const out = { app: "hosomichi", kind: "mydata", ver: "1130.1046", at: new Date().toISOString(),
+  const out = { app: "hosomichi", kind: "mydata", ver: "1130.1051", at: new Date().toISOString(),
     localStorage: ls, lsRaw, hist: await idbDump("hosomichi_hist", "days"), foot: await idbDump("hosomichi_foot", "kv") };
   {   // 📷 写真（Blob）は JSON に入らないので、data:URL の文字にする
     const toUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
@@ -9479,9 +9479,10 @@ async function addrName(p) {   // 地名（市区町村＋町名）。Nominatim�
 }
 let addrDrag = false, addrDragT = 0;   // 指で地図を動かしている間は、住所をすぐ出す（1秒に1回まで）
 async function showAddr() {
-  const c = follow && me && !addrDrag ? me.getLatLng() : map.getCenter(), p = [c.lat, c.lng];
-  if (!addrDrag && addrAt && hav(addrAt, p) < 30) return;   // ほとんど動いていない（指で動かしているときは除く）
-  if (!addrDrag && follow && Date.now() - addrT < 15000) return;   // ナビ中は15秒に1回まで
+  const live = addrDrag || !!simT;   // 指で動かしている間・ためし走行中は、すぐ出す
+  const c = follow && me && !live ? me.getLatLng() : map.getCenter(), p = [c.lat, c.lng];
+  if (!live && addrAt && hav(addrAt, p) < 30) return;   // ほとんど動いていない
+  if (!live && follow && Date.now() - addrT < 15000) return;   // ナビ中は15秒に1回まで
   addrAt = p; addrT = Date.now();
   try {
     const r = await (await tfetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${p[0].toFixed(6)}&lon=${p[1].toFixed(6)}`, {}, 6000)).json();
