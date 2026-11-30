@@ -890,6 +890,7 @@ function search(G, s, g, gll, useLen, onProg) {
     const chk = !useLen && L > 0 && G.xcost[u] > 0 && pu >= 0;
     const tw = !useLen && G.turn > 0 && pu >= 0 ? inWay[st] : -1;
     for (const e of G.adj[u]) {
+      if (e.blk) continue;   // 🪜階段？・⛰急坂？ が「通らない」の道は、ぜったいに通らない
       if (e.v === pu) continue;   // その場でUターンしない（大きい道に入って すぐもどると、横断の判定をすりぬけて 4車線を信号なしで渡れてしまう）
       let nc = c + (useLen ? e.L : e.c);
       if (chk && isCrossing(G, pu, u, e.v, ul, e.l, L)) nc += G.xcost[u];
@@ -2415,7 +2416,7 @@ function applySlope(G, k, stK, slK, count) {   // count：数だけ返す（📍
         const e = edge(u, v); if (!e) continue;
         // 🪨 走りにくい の理由：前の倍率（rg）と くらべて 大きいほうにして、ほかの理由とは 足し算のまま
         const K = stair ? stK : slK, rg = e.rg || 1, sm = e.sm || e.c / e.L;
-        if (K === "no") e.c *= 1e4;
+        if (K === "no") { e.c *= 1e4; if (stair) e.blk = true; }   // 階段？の「通らない」は、ほかに道がなければ ルートなし（ぜったい通らない）
         else if ((+K || 1) > rg) { const s2 = sm + (+K || 1) - rg; e.c *= s2 / sm; e.sm = s2; e.rg = +K; }
         if (stair) { e.k = "階段？"; e.dk = "steps"; }
       }
