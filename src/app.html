@@ -2270,7 +2270,7 @@ $("simGo").onclick = async () => {
   }, dt);
 };
 // 🧪 ためし走行のボタン：ほかの計算（ルート・リルート・影のルート）の最中は押せない。走っている最中は「一時停止」のために押せる
-setInterval(() => { const b = $("simGo"); if (!b) return; const off = !simT && (simBusy || !!job || $("go").disabled); if (b.disabled !== off) b.disabled = off; }, 300);
+setInterval(() => { const b = $("simGo"); if (!b) return; const off = !simT && (simBusy || !!job || $("go").disabled || !cur || !cur.nav || cur.nav.length < 2); /* ルートがないときも押せない */ if (b.disabled !== off) b.disabled = off; }, 300);
 // ---------- 📣 SNS：公開用の地図画像＋投稿文。投稿はXなどでじぶんで（アプリは勝手に投稿しない） ----------
 const SNS_R_OPTS = [1000,2000,3000,5000,10000,20000,30000],   // 最低1km・はじめは5km（トラブルをさけるため）
   snsRName = m => m >= 1000 ? m / 1000 + "km" : m + "m";
