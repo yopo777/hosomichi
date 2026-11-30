@@ -2212,7 +2212,7 @@ function devAt(P) { const d = P.d, cum = P.cum; let i = 1; while (i < cum.length
 function devRejoin(R, c, from) { let bi = 0, bd = Infinity; for (let i = 0; i < R.length; i++) { if (c[i] < from - 100) continue; const d = hav(R[i], fakePos); if (d < bd) { bd = d; bi = i; } } return c[bi]; }
 function simPause() { clearInterval(simT); simT = null; /* 自機の位置だけ止める（リルートの計算は続ける。終わったら止めているあいだでも、ルートは差し替わる） */ if (fakePos) lsSet("hosomichi_fake", fakePos); $("simGo").textContent = simD > 0 ? "▶ つづきから" : "▶ 走る"; }
 $("simMode").onchange = () => { simD = 0; simFor = null; devPath = null; simPause(); };
-$("simStop").onclick = () => { simPause(); simD = 0; simFor = null; devReset(); $("simGo").textContent = "▶ 走る"; };
+$("simStop").onclick = () => { simPause(); simD = 0; simFor = null; devReset(); if (fakePos) setFake(null); $("simGo").textContent = "▶ 走る"; };   // やめたら、本当の現在地にもどす
 let simBusy = false, simCancel = false;   // 準備中（2本目・GPSを待つ間）は、二重に走らせない。準備中に押したら「止める」
 $("simGo").onclick = async () => {
   if (simT) return simPause();
@@ -2222,7 +2222,7 @@ $("simGo").onclick = async () => {
   let R, c, useAlt = false;
   const build = () => { R = useAlt ? altR : cur.nav; c = [0]; for (let i = 1; i < R.length; i++) c.push(c[i - 1] + hav(R[i - 1], R[i])); };
   const at = d => { let i = 1; while (i < c.length - 1 && c[i] < d) i++; const u = Math.min(1, (d - c[i - 1]) / ((c[i] - c[i - 1]) || 1)); return [R[i - 1][0] + (R[i][0] - R[i - 1][0]) * u, R[i - 1][1] + (R[i][1] - R[i - 1][1]) * u]; };
-  if (devFor !== cur && !(altR && simD > 0)) {   // 2本目は、ためし走行を はじめるときに作る（走行の途中・一時停止のあとは作りなおさない＝ワープ防止）
+  if (devFor !== cur && !(altR && simD > 0) && $("simMode").value === "alt") {   // 影のルートを走るときだけ作る（通常ルートでは作らない）   // 2本目は、ためし走行を はじめるときに作る（走行の途中・一時停止のあとは作りなおさない＝ワープ防止）
     devFor = cur; altR = null; altMain = null; drawAlt();
     addLog("🧭 2本目のルートを作っているよ（曲がりペナルティをかえて計算）…", "i");
     const a = await wanderCall("altRoute", { s: cur.nav[0], g: cur.nav[cur.nav.length - 1] });
@@ -3824,6 +3824,7 @@ $("bNew").onclick = async () => {
     $("go").disabled = $("msnGo").disabled = false; $("stop").style.display = "none";
     try { drawPreview(null); routeFetch = []; drawFetching(); calcKeys = []; drawArea(); } catch {}
   }
+  if (fakePos || simT || simD > 0) { simPause(); simD = 0; simFor = null; devReset(); if (fakePos) setFake(null); $("simGo").textContent = "▶ 走る"; }   // ためし走行も止めて、本当の現在地にもどす
   clearShared();   // ルートの線・流れる点・ナビのゲージ・ミスコースの点線 などをまとめて消す
   // ↩ ミスコースのときの「ルートにもどる」ボタン・「外れています」の しるしも消す
   try { vcOff = false; vcFor = null; vcJoined = false; joinFor = null; vcEnd = false; tickFor = null; for (const t of $("bar").querySelectorAll(".tick")) t.remove(); $("bar").classList.remove("run", "busy", "done"); setBar(0); } catch {}
@@ -6565,10 +6566,11 @@ async function addrName(p) {   // 地名（市区町村＋町名）。Nominatim�
     return ((await muniTable())[+t.muniCd] || "") + (t.lv01Nm && t.lv01Nm !== "－" ? t.lv01Nm : "");
   } catch { return ""; }
 }
+let addrDrag = false, addrDragT = 0;   // 指で地図を動かしている間は、住所をすぐ出す（1秒に1回まで）
 async function showAddr() {
-  const c = follow && me ? me.getLatLng() : map.getCenter(), p = [c.lat, c.lng];
-  if (addrAt && hav(addrAt, p) < 30) return;   // ほとんど動いていない
-  if (follow && Date.now() - addrT < 15000) return;   // ナビ中は15秒に1回まで
+  const c = follow && me && !addrDrag ? me.getLatLng() : map.getCenter(), p = [c.lat, c.lng];
+  if (!addrDrag && addrAt && hav(addrAt, p) < 30) return;   // ほとんど動いていない（指で動かしているときは除く）
+  if (!addrDrag && follow && Date.now() - addrT < 15000) return;   // ナビ中は15秒に1回まで
   addrAt = p; addrT = Date.now();
   try {
     const r = await (await tfetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${p[0].toFixed(6)}&lon=${p[1].toFixed(6)}`, {}, 6000)).json();
@@ -6580,6 +6582,9 @@ async function showAddr() {
   } catch { addrAt = null; }
 }
 map.on("moveend", () => { clearTimeout(addrTimer); addrTimer = setTimeout(showAddr, 700); });
+map.on("dragstart", () => { addrDrag = true; });
+map.on("drag", () => { const now = Date.now(); if (now - addrDragT < 1000) return; addrDragT = now; showAddr(); });
+map.on("dragend", () => { addrDrag = false; clearTimeout(addrTimer); addrTimer = setTimeout(showAddr, 300); });
 showAddr();
 
 
