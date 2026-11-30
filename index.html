@@ -228,7 +228,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="map"></div>
 <div id="ring"></div>
 <div id="panel">
-  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1130.1426</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
+  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1130.1447</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
   <div id="prog"><div id="bar"><div></div></div><div id="msg"></div></div>   <!-- ゲージはどのタブでも見える -->
   <div class="body">
     <div id="topBar" style="display:flex;gap:6px;align-items:center;margin:2px 0 6px">   <!-- どのタブでも出す：🔍 地名さがし ＋ 🗑 ルート消去 -->
@@ -1425,10 +1425,6 @@ function analyze(G, path) {
   const ok = [], xw = [], ng = [], ngIdx = [], xvia = [], kinds = {}, ek = [], tp = []; let len = 0, turns = 0;
   for (let i = 1; i < path.length; i++) {
     const e = edge(G, path[i - 1], path[i]); len += e.L; kinds[e.k] = (kinds[e.k] || 0) + e.L; ek.push(e.dk ? e.k + "\u0001" + e.dk : e.k);
-    if (e.k === "階段？" || e.blk || /階段/.test(e.k)) {   // デバッグ用：階段っぽい区間は、点の番号と、同じ2点をつなぐ道ぜんぶ（道の番号・印）を出す
-      const par = G.adj[path[i - 1]].filter(x => x.v === path[i]).map(x => `道${x.w}[${x.k}${x.blk ? "・通らない" : ""}${x.dk ? "・" + x.dk : ""}]`);
-      log(`🔎 ルートの区間：点${path[i - 1]}→${path[i]}・${Math.round(e.L)}m・${e.k}・通らない印=${e.blk ? "あり" : "なし"}・同じ2点の道 ${par.length}本: ${par.join(" ")}`, e.blk ? "w" : "h");
-    }
   }
   for (let i = 1; i < path.length - 1; i++) {
     if (edge(G, path[i - 1], path[i]).w !== edge(G, path[i], path[i + 1]).w && isTurn(G, path[i - 1], path[i], path[i + 1])) turns++;
@@ -2016,7 +2012,7 @@ async function slopeView(bb) {
   const ok = await loadDem([S, W], [N, E], 0.002).catch(() => false);
   await loadStairsAI();
   if (!ok || isNaN(heightAt((S + N) / 2, (W + E) / 2))) return { noDem: true, miss };
-  const G = buildGraph({ elements: els }, DEFAULT_CFG), r = applySlope(G, 0, 1, 1, true);
+  const G = buildGraph(brApply({ elements: els }, null), DEFAULT_CFG), r = applySlope(G, 0, 1, 1, true);   // 🌉 ルートと同じく 橋の歩道・たもとの坂の印をつけてから見る（つけないと 橋のたもとの坂が 地図だけ 🪜階段？になり、ルートは ふつうに通っていた）
   return { st: r.st, sl: r.sl, miss };
 }
 // 🧪 道のデータを見る：保存してあるデータだけで、いま見ている範囲の 道（線）・信号/横断歩道（点）・大きい道を渡る判定 を返す
@@ -3994,7 +3990,7 @@ async function myExportBlob(pw) {   // 暗号化した中身（.enc）を作る�
     const k = localStorage.key(i); if (!k || !k.startsWith("hosomichi_")) continue;
     const v = localStorage.getItem(k); try { ls[k] = JSON.parse(v); } catch { ls[k] = v; lsRaw.push(k); }
   }
-  const out = { app: "hosomichi", kind: "mydata", ver: "1130.1426", at: new Date().toISOString(),
+  const out = { app: "hosomichi", kind: "mydata", ver: "1130.1447", at: new Date().toISOString(),
     localStorage: ls, lsRaw, hist: await idbDump("hosomichi_hist", "days"), foot: await idbDump("hosomichi_foot", "kv") };
   {   // 📷 写真（Blob）は JSON に入らないので、data:URL の文字にする
     const toUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
@@ -8459,6 +8455,7 @@ const ISSUES = [
 ];
 // 🆕 更新履歴：pushするたびに、日付時刻と変更点を1行ずつ足す（新しいものを上に）
 const UPDATES = [
+  ["2026-11-30 14:50", "🪜 地図の 階段？・急坂？の印を、ルートと同じ見方にした（橋のたもとの坂の歩道に 印が出ているのに ルートが通っていた。前の印は いったん消えるよ）"],
   ["2026-11-29 15:01", "🧹 リルートのあとに、青い点線の網掛けが残らないようにした"],
   ["2026-11-29 14:38", "↩ リルートの復帰点を、進んでいる向きの前方から選ぶようにした。声は「リルートします」、完了はピロリんだけ"],
   ["2026-11-29 14:29", "⏸ 一時停止は自機だけ止める。リルートの計算は続ける（再開は今の位置から先へつなぐ）"],
@@ -9375,7 +9372,7 @@ function owDraw(m) {
 map.on("moveend", () => owUpdate(false));
 // 🪜 階段？・⛰ 急坂？（ルートを計算したときや 📍長押しで、標高で見つけた所）。タップで くわしく・📷ストビューでたしかめられる
 // 一度しらべた所は この端末におぼえておいて、地図に近づいたら（ズーム16より近く）いつでも出す
-const SLOPE_V = 8;   // 見分け方を変えたら上げる（古いマークはすてる）
+const SLOPE_V = 9;   // 見分け方を変えたら上げる（古いマークはすてる）   // 9：地図のマークも 橋の歩道・たもとの坂を はずす（ルートと同じに）
 const slopeLayer = L.layerGroup().addTo(map);
 let slopeDB = (() => { const d = lsGet("hosomichi_slope", null); return d && d.v === SLOPE_V && d.t ? d : { v: SLOPE_V, t: {} }; })(), slopeSaveT = null;
 const slopeKey = (la, lo) => Math.floor(la / 0.01) + "_" + Math.floor(lo / 0.01);
