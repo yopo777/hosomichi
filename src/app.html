@@ -2807,7 +2807,7 @@ async function histClear() { const db = await histOpen(); await new Promise((ok,
 async function histDelDay(d) { const db = await histOpen(); await new Promise((ok, ng) => { const tx = db.transaction("days", "readwrite"); tx.objectStore("days").delete(d); tx.oncomplete = ok; tx.onerror = () => ng(tx.error); }); }   // 1日分だけ消す
 // 👣 足あとは「どの日が塗った道か」を覚えたキャッシュから作っているので、日を消したらキャッシュを捨てて、残っている日ぶんだけ計算しなおす
 async function footReset() { await footKv("segs4", {}); await footKv("done4", {}); await footKv("first4", {}); footRuns = null; footStat = null; footKnown = null; footFirst = {}; trkCityC.clear(); for (const k in trkImgC) delete trkImgC[k]; footDraw(); }
-async function histGet(d) { try { const db = await histOpen(); return await new Promise(ok => { const r = db.transaction("days").objectStore("days").get(d); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); } catch { return null; } }
+async function histGet(d) { const db = await histOpen(); return await new Promise((ok, ng) => { const tx = db.transaction("days"), r = tx.objectStore("days").get(d); r.onsuccess = () => ok(r.result || null); r.onerror = () => ng(r.error || new Error("読めなかった")); tx.onabort = () => ng(tx.error || new Error("読みこみが中断されたよ")); }); }   // わけがわかるように、失敗は そのまま知らせる
 async function histMonth(ym) {   // その月の日ごとの きょり（中身の点は読まない）
   try {
     const db = await histOpen();
@@ -3605,7 +3605,7 @@ async function trkPast() {
   for (const c of T.querySelectorAll(".calD[data-k]")) if (c.dataset.k) c.onclick = async () => {
     const k = c.dataset.k;
     if (ride && dkey(ride.t0) === k && k === today) return trkDay(ride, false);
-    try { const R = await histGet(k); if (R) await trkDay(R, false); else addLog(`🗓 ${k} の記録が見つからなかったよ`, "w"); }
+    try { const R = await histGet(k); addLog(`🗓 ${k}：${R ? "見つかったよ（" + (R.pts || []).length + "点）" : "見つからなかったよ（保存のかぎ：" + JSON.stringify(k) + "）"}`, R ? "h" : "w"); if (R) await trkDay(R, false); }
     catch (e) { addLog(`🗓 ${k} の軌跡を開けなかったよ：${e && e.message || e}`, "w"); }   // 開けないときは、わけを出す
   };
 }
