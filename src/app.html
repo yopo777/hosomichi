@@ -515,7 +515,10 @@ const base = {};
 const map = L.map("map", { zoomControl: false, rotate: true, bearing: 0, rotateControl: false, touchRotate: false,
   zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 120,   // 拡大・縮小をこまかく（1段ずつだと急すぎる）
   shiftKeyRotate: false, compassBearing: false }).setView([35.69, 139.75], 11);
-{ const h = lsGet("hosomichi_home", null); if (Array.isArray(h) && h.length === 2 && h.every(Number.isFinite)) map.setView(h, 15); }   // 🏠 家があれば、はじめは家のまわり（なければ都心）
+{ const v = lsGet("hosomichi_view", null), h = lsGet("hosomichi_home", null);   // 前に見ていた所とズームをもどす（なければ 🏠 家のまわり・都心）
+  if (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)) map.setView([v[0], v[1]], v[2]);
+  else if (Array.isArray(h) && h.length === 2 && h.every(Number.isFinite)) map.setView(h, 15); }
+map.on("moveend", () => { const c = map.getCenter(); lsSet("hosomichi_view", [+c.lat.toFixed(6), +c.lng.toFixed(6), map.getZoom()]); });   // 見ていた所を覚えておく
 let baseName = (() => { try { return localStorage.getItem("hosomichi_bg") || "cyclosm"; } catch { return "cyclosm"; } })();
 // 「自動」はやめた（前に自動にしていた人は 自転車用に）
 const BG_ALL = Object.keys(BASES);
@@ -4367,6 +4370,8 @@ function rideStart() {
 // 🗓 日がかわったのに、昨日の走りがまだ「今日」のまま残っているときは、🗓過去へ入れて、今日を新しくする（記録中・ナビ中はしない）
 function rideRollover() { if (ride && wid === null && ride.pts.length > 1 && dayOf(ride.t0) !== dayOf(Date.now())) { histPut(ride); rideNew(true); } }
 setTimeout(rideRollover, 1500); setInterval(rideRollover, 60000);
+addEventListener("pagehide", () => rideSave(true));
+document.addEventListener("visibilitychange", () => { if (document.hidden) { rideSave(true); const c = map.getCenter(); lsSet("hosomichi_view", [+c.lat.toFixed(6), +c.lng.toFixed(6), map.getZoom()]); } });   // 📷 カメラなどに切りかえたら すぐ保存（スマホがページを捨てても 消えないように）
 function rideSave(now) { if (!ride) return; if (now || Date.now() - rideSaveT > 20000) { rideSaveT = Date.now(); lsSet("hosomichi_ride", ride); } }
 function rideEv(k, name, ll) {
   if (!ride || ride.ev.some(e => e.k === k && e.name === name)) return;
@@ -5447,6 +5452,7 @@ $("gps").onclick = async () => {
     else {
       if (!navigator.geolocation) return alert("この端末では位置情報が使えません");
       wid = navigator.geolocation.watchPosition(onPos, onGeoErr, { enableHighAccuracy: true, maximumAge: 2000 });
+      lsSet("hosomichi_running", { t: Date.now(), nav: rideNav });   // 📱 カメラなどに切りかえた間に スマホがページを捨てても、開きなおしたとき 続きから走れるように
     }
     setFollow(true); wake();   // ナビも軌跡も、地図は現在地に寄せて固定する
     audioUnlock(); if (vcOn) try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch {} /* 「始めます」は言わない（音の出ない一言で、あとの読み上げを使えるようにしておく） */
@@ -5463,6 +5469,7 @@ function gpsLabel() {
 }
 // 🏁 終了：地図の固定・音声・GPS・記録を止める。記録はここで区切る（つぎに始めたとき 線をつながない）
 function rideEnd() {
+  lsSet("hosomichi_running", null);
   if (wid !== null && wid >= 0) navigator.geolocation.clearWatch(wid);
   wid = null;
   if (ride && ride.pts.length) { ride.cutNext = true; rideSave(true); }
@@ -5541,6 +5548,7 @@ const ISSUES = [
 ];
 // 🆕 更新履歴：pushするたびに、日付時刻と変更点を1行ずつ足す（新しいものを上に）
 const UPDATES = [
+  ["2026-12-01 21:15", "📱 カメラなどに切りかえた間に スマホがページを捨てて開きなおされても、ナビ・記録を自動で続きから再開する。開きなおしたときは 家ではなく 前に見ていた所にもどす"],
   ["2026-12-01 18:55", "🔗 Xなどのアプリの中で、共有ルートのリンクを開いてもルートが出なかったのを直した（声の機能がない所で、プログラムがとちゅうで止まっていた）"],
   ["2026-11-30 14:50", "🪜 地図の 階段？・急坂？の印を、ルートと同じ見方にした（橋のたもとの坂の歩道に 印が出ているのに ルートが通っていた。前の印は いったん消えるよ）"],
   ["2026-11-29 15:01", "🧹 リルートのあとに、青い点線の網掛けが残らないようにした"],
@@ -6764,8 +6772,19 @@ else {
   else if (last) {   // 走っているとちゅうに新しい版を読んだときは、ルートをもどす（消えると困るので）
     try {
       const rd = lsGet("hosomichi_ride", null), lt = rd && (rd.pts && rd.pts.length ? rd.pts[rd.pts.length - 1][2] : rd.t0);
-      if (rd && !rd.done && Date.now() - lt < RIDE_GAP) { const lr = unpackRoute(last); showRoute(lr, false); setMsg("走っているとちゅうだったので、ルートをもどしたよ。◎ で案内を再開してね"); }
+      const rn = lsGet("hosomichi_running", null);
+      if (rd && !rd.done && Date.now() - lt < RIDE_GAP && (!rn || rn.nav)) { const lr = unpackRoute(last); showRoute(lr, false); setMsg("走っているとちゅうだったので、ルートをもどしたよ。◎ で案内を再開してね"); }
     } catch {}
+  }
+}
+// 📱 走っているとちゅうに ページが捨てられた（カメラに切りかえた間に スマホのメモリが足りなくなった など）→ 自動で ◎ を続きから
+{
+  const rn = lsGet("hosomichi_running", null), rd = lsGet("hosomichi_ride", null);
+  addLog(`開きかた：${document.wasDiscarded ? "スマホがページを捨てたあと（メモリ不足など）" : (performance.getEntriesByType("navigation")[0] || {}).type || "?"}${rn ? "・走っているとちゅうだった" : ""}`, document.wasDiscarded ? "w" : "h");
+  const lt = rd && (rd.pts && rd.pts.length ? rd.pts[rd.pts.length - 1][2] : rd.t0);
+  if (rn && rd && !rd.done && Date.now() - lt < 30 * 60e3 && lsGet("hosomichi_geook", false) && !location.hash.includes("r=")) {
+    if (rn.nav && !cur) lsSet("hosomichi_running", null);   // ルートがもどせなかったときは 自動ではじめない
+    else setTimeout(() => { if (wid === null) { $("gps").onclick(); setMsg(rn.nav ? "📱 ページが開きなおされたので、ナビを続きから再開したよ（声が出ないときは 画面を1回さわってね）" : "📱 ページが開きなおされたので、記録を続きから再開したよ"); } }, 800);
   }
 }
 </script>
