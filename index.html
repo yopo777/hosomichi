@@ -228,7 +228,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="map"></div>
 <div id="ring"></div>
 <div id="panel">
-  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1130.1447</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
+  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1201.1852</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
   <div id="prog"><div id="bar"><div></div></div><div id="msg"></div></div>   <!-- ゲージはどのタブでも見える -->
   <div class="body">
     <div id="topBar" style="display:flex;gap:6px;align-items:center;margin:2px 0 6px">   <!-- どのタブでも出す：🔍 地名さがし ＋ 🗑 ルート消去 -->
@@ -3990,7 +3990,7 @@ async function myExportBlob(pw) {   // 暗号化した中身（.enc）を作る�
     const k = localStorage.key(i); if (!k || !k.startsWith("hosomichi_")) continue;
     const v = localStorage.getItem(k); try { ls[k] = JSON.parse(v); } catch { ls[k] = v; lsRaw.push(k); }
   }
-  const out = { app: "hosomichi", kind: "mydata", ver: "1130.1447", at: new Date().toISOString(),
+  const out = { app: "hosomichi", kind: "mydata", ver: "1201.1852", at: new Date().toISOString(),
     localStorage: ls, lsRaw, hist: await idbDump("hosomichi_hist", "days"), foot: await idbDump("hosomichi_foot", "kv") };
   {   // 📷 写真（Blob）は JSON に入らないので、data:URL の文字にする
     const toUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
@@ -7379,12 +7379,12 @@ function autoVoice(list) { return list.find(x => x.name === "Google 日本語") 
 function fillVoiceSel() {
   const sel = $("cfgVoice"); if (!sel) return;
   const cur = lsGet("hosomichi_voice_name", "");
-  const list = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang));
+  let list = []; try { list = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)); } catch {}   // 声のない環境（Xなどのアプリ内ブラウザ）では speechSynthesis が無く、ここで止まって あとのプログラム（共有ルートを開く所）が ぜんぶ動かなかった
   sel.innerHTML = `<option value="">自動（${autoVoice(list)?.name || "日本語の声"}）</option>` + list.map(v => `<option value="${v.name}"${v.name === cur ? " selected" : ""}>${v.name}</option>`).join("");
 }
 try { speechSynthesis.onvoiceschanged = fillVoiceSel; } catch {}
 (function voiceSetupInit() {
-  fillVoiceSel();
+  try { fillVoiceSel(); } catch {}
   $("cfgRate").value = lsGet("hosomichi_voice_rate", 1.05); $("cfgRateV").textContent = (+$("cfgRate").value).toFixed(2);
   $("cfgVoice").onchange = e => lsSet("hosomichi_voice_name", e.target.value);
   $("cfgRate").oninput = e => { lsSet("hosomichi_voice_rate", +e.target.value); $("cfgRateV").textContent = (+e.target.value).toFixed(2); };
@@ -8455,6 +8455,7 @@ const ISSUES = [
 ];
 // 🆕 更新履歴：pushするたびに、日付時刻と変更点を1行ずつ足す（新しいものを上に）
 const UPDATES = [
+  ["2026-12-01 18:55", "🔗 Xなどのアプリの中で、共有ルートのリンクを開いてもルートが出なかったのを直した（声の機能がない所で、プログラムがとちゅうで止まっていた）"],
   ["2026-11-30 14:50", "🪜 地図の 階段？・急坂？の印を、ルートと同じ見方にした（橋のたもとの坂の歩道に 印が出ているのに ルートが通っていた。前の印は いったん消えるよ）"],
   ["2026-11-29 15:01", "🧹 リルートのあとに、青い点線の網掛けが残らないようにした"],
   ["2026-11-29 14:38", "↩ リルートの復帰点を、進んでいる向きの前方から選ぶようにした。声は「リルートします」、完了はピロリんだけ"],
