@@ -228,7 +228,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="map"></div>
 <div id="ring"></div>
 <div id="panel">
-  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1203.1128</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
+  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1203.1428</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
   <div id="prog"><div id="bar"><div></div></div><div id="msg"></div></div>   <!-- ゲージはどのタブでも見える -->
   <div class="body">
     <div id="topBar" style="display:flex;gap:6px;align-items:center;margin:2px 0 6px">   <!-- どのタブでも出す：🔍 地名さがし ＋ 🗑 ルート消去 -->
@@ -472,7 +472,7 @@ const DEFAULT_CFG = {
     footway: 1.5, pedestrian: 10, path: 1, track: 1,   // 歩道は 11/21 に ×5→×3、歩行者天国・広場は ×1.5→×3。小道・農道は 11/24 に ×1.5→×1（路面は 🪨砂利・土の設定で見る）
   },
   bkLane: 1, bkNavi: 1,   // 🚲 自転車専用通行帯・ナビライン：倍率（1=気にしない・小さいほど通りたい）。自転車歩行者道は 11/25 から 自転車道（pen.cycleway）と同じあつかい。🐢30km制限は 11/25 に設定からなくした（細い道を好むなら自然とそうなるので）
-  steps: "no",           // 階段: "no"=通らない / "ramp"=自転車スロープ付きなら / "yes"=通る
+  rampSteps: 3,          // 🚲 スロープつき階段（地図に書いてある・橋/地下道の出入り口・自転車OKの階段）: 距離×◯ / "no"=通らない。ふつうの階段は いつも通らない（12/3）
   bridge: 1.5,           // 歩道橋（歩行者用）: 倍率 or "no"（11/21 に地下道と分けた）
   tunnel: 1.5,           // 地下道（歩行者用）: 倍率 or "no"
   unpaved: "no",         // 砂利・土の道: 倍率 or "no"（1=気にしない）
@@ -492,7 +492,6 @@ const DEFAULT_CFG = {
   allWide: "off",        // 2車線の道も4車線としてあつかう: "off"（デフォルト）/ "on"（信号・横断歩道でしか渡らない）
   jarUse: "on",          // 警察の交通規制（JARTIC）を使う: "on"（デフォルト）/ "off"。いまは 歩行者等横断禁止の道を4車線あつかいにするだけ
   fastCross: "mid",      // 最高速度50km以上の2車線道路: "mid"=2車線と同じ（11/20 からいつも。アプリではえらべない）/ "wide"=4車線と同じ（分析用）
-  brSteps: "ramp",      // 🌉 橋の歩道の出入り口の階段（br:ramp）: "ramp"=自転車スロープつきとみなす（デフォルト）/ "steps"=ふつうの階段と同じ
   xDet: 30,              // 4車線の道：この m 以内の（同じ道の上の）信号・横断歩道まで行って渡る。0＝しない（交差点の その場で渡れる所だけ）
 };
 const BASE = { tertiary_link: "tertiary", secondary_link: "secondary", primary_link: "primary", trunk_link: "trunk" };
@@ -574,9 +573,9 @@ function kodoOf(t) {
 function wayNoWhy(t, cfg) {
   const hw = t.highway, b = BASE[hw] || hw;
   const stairy = FOOTLIKE.has(hw) && hw !== "steps" && (t.step_count || t["ramp:bicycle"] || t["ramp:stroller"] || /階段|石段/.test(t.name || ""));
-  if (hw === "steps" || stairy) return cfg.steps === "ramp" ? "スロープのない階段（設定：スロープ付きだけ）" : t["br:ramp"] ? "橋の出入り口の階段（設定：ふつうの階段と同じ・通らない）" : "階段（設定：通らない）";
+  if (hw === "steps" || stairy) return rampY(t) || bkR(t) ? "スロープつき階段（設定：通らない）" : "階段（自転車では通れない）";
   if (FOOTLIKE.has(hw) && yes(t.bridge) && cfg.bridge === "no") return "歩道橋（設定：通らない）";
-  if (FOOTLIKE.has(hw) && !yes(t.bridge) && yes(t.tunnel) && (cfg.tunnel ?? cfg.bridge) === "no") return "地下道（設定：通らない）";
+  if (FOOTLIKE.has(hw) && !yes(t.bridge) && yes(t.tunnel) && cfg.bridge === "no") return "地下道（設定：通らない）";
   if (isUnpaved(t) && cfg.unpaved === "no") return "砂利・土の道（設定：通らない）";
   return `${KIND_JA[b] || b}（設定：通らない）`;
 }
@@ -608,7 +607,7 @@ function bikeClassK(t, hw, cfg) {
 const DBG_FT = ["footway", "pedestrian", "path", "track", "bridleway", "corridor"], dbgYes = v => v && v !== "no";
 function dbgKindR(t) {
   const hw = t.highway;
-  if (hw === "steps") return t["ramp:bicycle"] === "yes" ? "rsteps" : t["br:ramp"] ? "bsteps" : "steps";
+  if (hw === "steps") return rampY(t) ? "rsteps" : bkR(t) ? "bsteps" : "steps";
   if (t["jar:nbside"]) return "nbside";
   if (t["br:side"]) return t["br:bike"] ? "bsideb" : "bside";
   if (hw === "cycleway" || (DBG_FT.includes(hw) && t.bicycle === "designated")) return "cycle";
@@ -623,17 +622,21 @@ function dbgKindR(t) {
 const whySum = r => { let s = 1; for (const k in r) s += r[k] - 1; return Math.max(0.1, s); };
 const whyAdd = (r, k, v) => { v = +v || 1; if (!(r[k] >= v)) r[k] = v; return r; };
 // → [倍率, 名前, 理由ごとの倍率 {ppl,car,…}, かけ算の分（旧街道）] か null（通らない）
+// 🚲 自転車スロープつきの階段：ramp:bicycle=yes か、階段に bicycle=yes/designated/permissive（日本の駅の地下道などは スロープの溝があっても こう書かれていることが多い）
+function rampY(t) { return t["ramp:bicycle"] === "yes"; }
+// 🌉 スロープつきとみなす階段：川の橋の歩道の出入り口（br:ramp）・自転車OKの歩道橋/地下道につながる階段（bk:ramp）・bicycle=yes の階段（駅の地下道などは スロープの溝があっても こう書かれていることが多い）
+function bkR(t) { return t["ramp:bicycle"] !== "no" && !!(t["br:ramp"] || t["bk:ramp"] || ["yes", "designated", "permissive"].includes(t.bicycle)); }
 function wayCost(t, cfg) {
   const hw = t.highway, b = BASE[hw] || hw, r = {};
   let name = KIND_JA[b] || b, kd = 0, km = 1;
   // 「歩道」「小道」なのに階段っぽい印（段の数・自転車やベビーカーのスロープ・名前に階段）があるものは階段あつかい
   const stairy = FOOTLIKE.has(hw) && hw !== "steps" && (t.step_count || t["ramp:bicycle"] || t["ramp:stroller"] || /階段|石段/.test(t.name || ""));
   if (hw === "steps" || stairy) {
-    const brR = t["br:ramp"] && t["ramp:bicycle"] !== "no" && (cfg.brSteps ?? "ramp") === "ramp";   // 🌉 橋の歩道の出入り口の階段：スロープつきとみなす
-    if (cfg.steps === "no" && !brR) return null;
-    if (cfg.steps === "ramp" && t["ramp:bicycle"] !== "yes" && !brR) return null;
-    whyAdd(r, "rgh", cfg.steps === "yes" ? 5 : 8);
-    name = cfg.steps === "yes" ? "階段" : t["ramp:bicycle"] === "yes" ? "自転車スロープ付き階段" : "橋の出入り口の階段（スロープつき？）";
+    if (!rampY(t) && !bkR(t)) return null;   // ふつうの階段は 通らない
+    const rs = cfg.rampSteps === "yes" ? 3 : (cfg.rampSteps ?? 3);
+    if (rs === "no") return null;
+    whyAdd(r, "rgh", +rs || 3);
+    name = rampY(t) ? "自転車スロープ付き階段" : t["br:ramp"] ? "橋の出入り口の階段（スロープつき？）" : "自転車OKの階段（スロープつき？）";
   } else if (CYCLE_OK.has(hw) && t.bicycle === "designated") {
     // 自転車の通行指定がある歩道・小道・農道（川べりのサイクリングロードに多い）＝自転車道あつかい
     const p = cfg.pen.cycleway ?? 1; name = "自転車道";
@@ -648,7 +651,7 @@ function wayCost(t, cfg) {
     kd = kodoOf(t);
   }
   if (FOOTLIKE.has(hw) && t.bicycle !== "designated" && !t["jar:nbside"] && !t["br:side"] && (yes(t.bridge) || yes(t.tunnel))) {   // jar:nbside：自転車通行止めの橋の歩道・br:side：車の橋にそう歩道（どちらも歩道橋ではない）
-    const bm = yes(t.bridge) ? cfg.bridge : (cfg.tunnel ?? cfg.bridge);
+    const bm = cfg.bridge;   // 歩道橋・地下道は 同じ設定（12/3）
     if (bm === "no") return null;
     whyAdd(r, "rgh", bm); name = yes(t.bridge) ? "歩道橋" : "地下道";
   }
@@ -1598,7 +1601,34 @@ async function jarPrep(bigs, cfg) {   // → そのはんいの { nx: 横断禁�
   if (jarLines.length || jow.length || bad) log(`🚓 警察の交通規制：歩行者等横断禁止 ${jarLines.length}本・一方通行 ${jow.length}本${bad ? `（取れなかったマス ${bad}）` : ""}`, bad ? "w" : "ok");
   return { nx: jarLines, ow: jow, sig: jsig, xw: jxw, nb: jnb, sw: jsw };
 }
-function jarApply(osm, cfg, J) { return sideGap(brApply(jarApply1(osm, cfg, J), J)); }   // 🚓 警察のデータ → 🌉 橋の歩道・出入り口の階段
+function jarApply(osm, cfg, J) { return sideGap(bkApply(brApply(jarApply1(osm, cfg, J), J))); }
+// 🚲 自転車OK（bicycle=yes など）の 歩道橋・地下道（橋かトンネルの 歩く道）に つながる階段 → "bk:ramp"（スロープつきとみなす）
+//   歩道橋・地下道は 階段でしか 上り下りできないことが多いので、自転車OKと書いてあれば 階段に スロープの溝がある（松戸駅の跨線橋・地下道・12/3 ユーザー）
+//   階段どうし・おどり場（20m以内の 歩く道）を たどって着く階段も。bicycle=no・dismount の階段は のぞく
+function bkApply(osm) {
+  const els = osm.elements, okB = t => ["yes", "designated", "permissive"].includes(t.bicycle);
+  const ways = []; for (let k = 0; k < els.length; k++) { const e = els[k]; if (e.type === "way" && e.tags && e.nodes) ways.push(k); }
+  const pos = new Map(); for (const e of els) if (e.type === "node") pos.set(e.id, e);
+  const len = e => { let L = 0; for (let i = 1; i < e.nodes.length; i++) { const a = pos.get(e.nodes[i - 1]), b = pos.get(e.nodes[i]); if (a && b) L += hav(a.lat, a.lon, b.lat, b.lon); } return L; };
+  const nb = new Map(); for (const k of ways) for (const id of els[k].nodes) { if (!nb.has(id)) nb.set(id, []); nb.get(id).push(k); }
+  const seed = ways.filter(k => { const t = els[k].tags; return (FOOTLIKE.has(t.highway) || t.highway === "cycleway") && t.highway !== "steps" && (yes(t.bridge) || yes(t.tunnel)) && okB(t); });
+  if (!seed.length) return osm;
+  const ramp = new Set(), seen = new Set(seed), q = [...seed];
+  while (q.length) {
+    const k = q.pop();
+    for (const id of els[k].nodes) for (const j of nb.get(id) || []) {
+      if (seen.has(j)) continue; const t = els[j].tags;
+      if (t.bicycle === "no" || t.bicycle === "dismount") continue;
+      if (t.highway === "steps") { seen.add(j); ramp.add(j); q.push(j); }
+      else if (FOOTLIKE.has(t.highway) && t.highway !== "steps" && !okB(t) && len(els[j]) <= 20) { seen.add(j); q.push(j); }   // おどり場
+    }
+  }
+  if (!ramp.size) return osm;
+  const out = els.slice();
+  for (const k of ramp) if (out[k].tags["ramp:bicycle"] !== "no") out[k] = { ...out[k], tags: { ...out[k].tags, "bk:ramp": "1" } };
+  log(`🚲 自転車OKの歩道橋・地下道の階段 ${ramp.size}本（スロープつきとみなす）`);
+  return { ...osm, elements: out };
+}   // 🚓 警察のデータ → 🌉 橋の歩道・出入り口の階段
 // 📍 出発・目的地のピンのそばの道の線に、ピンにいちばん近い所の点を足す。
 // 道の線は 交差点や曲がる所にしか点がないので、長くまっすぐな線（橋の歩道 約450m など）だと
 // 「線の はしの点」まで何百mも飛んでいた。ピンから PIN_R m 以内の線ぜんぶに足す（いちばん近い線が 通れない道でも大丈夫なように）
@@ -2958,7 +2988,7 @@ async function routeOnce(req, prog, partial) {
   const tiles = tilesFor(s, g, pad), N = tiles.length;
   log(`==== ルート計算スタート ====`, "h");
   log(`出発 ${s[0].toFixed(5)},${s[1].toFixed(5)} → 目的地 ${g[0].toFixed(5)},${g[1].toFixed(5)}（まっすぐ ${(hav(s[0], s[1], g[0], g[1]) / 1000).toFixed(2)}km）`);
-  log(`設定: 計算=${cfg?.mode || "quick"} 広さ=${area || "normal"}（余白 ${Math.round(pad * 111000)}m） 曲がる=${cfg?.turn ?? 0} 階段=${cfg?.steps} 4車線=${cfg?.wideCross} 県道国道=${cfg?.bigCross} 2車線=${cfg?.midCross} 一方通行逆向き=${cfg?.oneway}`);
+  log(`設定: 計算=${cfg?.mode || "quick"} 広さ=${area || "normal"}（余白 ${Math.round(pad * 111000)}m） 曲がる=${cfg?.turn ?? 0} スロープ階段=${cfg?.rampSteps ?? 3} 4車線=${cfg?.wideCross} 県道国道=${cfg?.bigCross} 2車線=${cfg?.midCross} 一方通行逆向き=${cfg?.oneway}`);
   log(`道の倍率: ${Object.entries(cfg?.pen || {}).map(([k, v]) => k + "=" + v).join(" ")}`);
   log(`マス: ${N}個（1マス ${tiles[0] ? tiles[0].key.split(":")[0] : "?"}°）`);
   // スタート→ゴールの線にそった進み具合（m）
@@ -3993,7 +4023,7 @@ async function myExportBlob(pw) {   // 暗号化した中身（.enc）を作る�
     const k = localStorage.key(i); if (!k || !k.startsWith("hosomichi_")) continue;
     const v = localStorage.getItem(k); try { ls[k] = JSON.parse(v); } catch { ls[k] = v; lsRaw.push(k); }
   }
-  const out = { app: "hosomichi", kind: "mydata", ver: "1203.1128", at: new Date().toISOString(),
+  const out = { app: "hosomichi", kind: "mydata", ver: "1203.1428", at: new Date().toISOString(),
     localStorage: ls, lsRaw, hist: await idbDump("hosomichi_hist", "days"), foot: await idbDump("hosomichi_foot", "kv") };
   {   // 📷 写真（Blob）は JSON に入らないので、data:URL の文字にする
     const toUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
@@ -4639,7 +4669,7 @@ const DBG_K = {   // 黒っぽい色は使わない（黒は「通らない道�
   ftunnel: { g: "br", n: "地下道", c: "#c47a2c", w: 4, dash: "6 4", alt: "#fff" },
   steps: { g: "st", n: "階段", c: "#8a4dff", w: 5, dash: "3 3", alt: "#fff" },
   rsteps: { g: "st", n: "スロープつき階段（地図に書いてある）", c: "#00d26a", w: 6, dash: "10 4", alt: "#8a4dff" },
-  bsteps: { g: "st", n: "橋の出入り口の階段（スロープつきとみなす）", c: "#00d26a", w: 6, dash: "4 4", alt: "#8a4dff" },   // 11/21 見分けやすく：緑の長い破線＋すきまに紫
+  bsteps: { g: "st", n: "橋・地下道の出入り口の階段（自転車OK・スロープつきとみなす）", c: "#00d26a", w: 6, dash: "4 4", alt: "#8a4dff" },   // 11/21 見分けやすく：緑の長い破線＋すきまに紫
 };
 const CATS = [["細い道", "#188038"], ["自転車道", "#00acc1"], ["歩道・小道（押す所も）", "#8e24aa"], ["一般道・県道", "#f29900"],
   ["国道・幹線", "#d93025"], ["歩道橋・階段・踏切・駅の通路・公園・霊園", "#6d4c41"], ["砂利・舗装不明・農道", "#757575"], ["そのほか", "#9e9e9e"]];
@@ -6235,9 +6265,11 @@ function dbgReq() {
 }
 // 🧪 道のデータの色（細い道を 種類で分ける）。c 色・w 太さ・dash 点線・alt しま模様のもう1色（下に alt、上に c の破線）
 const dbgYes = v => v && v !== "no";
+function rampY(t) { return t["ramp:bicycle"] === "yes"; }   // 🚲 スロープつき階段（router.js と同じ）
+function bkR(t) { return t["ramp:bicycle"] !== "no" && !!(t["br:ramp"] || t["bk:ramp"] || ["yes", "designated", "permissive"].includes(t.bicycle)); }
 function dbgKind(t) {
   const hw = t.highway, FT = ["footway", "pedestrian", "path", "track", "bridleway", "corridor"];
-  if (hw === "steps") return t["ramp:bicycle"] === "yes" ? "rsteps" : t["br:ramp"] ? "bsteps" : "steps";
+  if (hw === "steps") return rampY(t) ? "rsteps" : bkR(t) ? "bsteps" : "steps";
   if (t["jar:nbside"]) return "nbside";
   if (t["br:side"]) return t["br:bike"] ? "bsideb" : "bside";
   if (hw === "cycleway" || (FT.includes(hw) && t.bicycle === "designated")) return "cycle";
@@ -6869,9 +6901,9 @@ const L_UP = [1, 1.5, 3, 5, 10], L_ALL = [0.4, 0.6, 0.8, 1, 1.5, 3, 5, 10];
 const PEN_BONUS = new Set(["residential,living_street,unclassified", "path,track", "cycleway"]);
 const penOpts = ks => LADF(...(PEN_BONUS.has(ks) ? L_ALL : L_UP), ...(ks === "residential,living_street,unclassified" ? [] : ["no"]));
 const CFG_DEF = { bkLane: 1, bkNavi: 1, pen: { living_street: 0.4, residential: 0.4, service: 1, unclassified: 0.4, cycleway: 0.4, tertiary: 1.5, secondary: 3,
-  primary: 3, trunk: 3, footway: 1.5, pedestrian: 10, path: 1, track: 1 }, mode: "full", alts: "yes", avoidPen: 10, preferK: 0.5, turn: 100, area: "auto", steps: "no", brSteps: "ramp", bridge: 1.5, tunnel: 1.5, unpaved: "no", crossRule: "on", wideCross: "crosswalk", xDet: 30, allWide: "off", fastCross: "mid", midCross: 100, oneway: 1, bigCross: "mid", sidewalk: 3, kodo: 1, slope: 10, stepsGuess: 10, steep: 3, paintPen: 1, danchi: "no", privy: "no", unkSurf: 3, station: 10, cemetery: "no", park: 10, riv: 0.4, warp: 0.4, warpMin: 1500 };
+  primary: 3, trunk: 3, footway: 1.5, pedestrian: 10, path: 1, track: 1 }, mode: "full", alts: "yes", avoidPen: 10, preferK: 0.5, turn: 100, area: "auto", rampSteps: 3, bridge: 1.5, tunnel: 1.5, unpaved: "no", crossRule: "on", wideCross: "crosswalk", xDet: 30, allWide: "off", fastCross: "mid", midCross: 100, oneway: 1, bigCross: "mid", sidewalk: 3, kodo: 1, slope: 10, stepsGuess: 10, steep: 3, paintPen: 1, danchi: "no", privy: "no", unkSurf: 3, station: 10, cemetery: "no", park: 10, riv: 0.4, warp: 0.4, warpMin: 1500 };
 // 古い設定を直す印（let cfg の中の c.xxxV◯）。「はじめの設定にもどす」・はじめて使う人の設定にも 印をつけておく（ないと 開きなおすたびに直しが走って、曲がる回数などが 勝手に変わる）
-Object.assign(CFG_DEF, { areaV2: 1, bridgeV2: 1, avoidV2: 1, penV2: 1, cfgV3: 1, cfgV4: 1, cfgV5: 1, cfgV6: 1, cfgV7: 1, cfgV8: 1, cfgV9: 1, cfgV10: 1, cfgV11: 1, cfgV12: 1 });
+Object.assign(CFG_DEF, { areaV2: 1, bridgeV2: 1, avoidV2: 1, penV2: 1, cfgV3: 1, cfgV4: 1, cfgV5: 1, cfgV6: 1, cfgV7: 1, cfgV8: 1, cfgV9: 1, cfgV10: 1, cfgV11: 1, cfgV12: 1, cfgV13: 1 });
 const BK_OPT = LADF(...L_ALL);   // 🚲 自転車道のなかま ぜんぶ同じ
 const OTHER_ROWS = [
   ["avoidPen", "⚠ 通りたくない道", LADF(1.5, 3, 5, 10)],
@@ -6891,10 +6923,8 @@ const OTHER_ROWS = [
   ["station", "駅の中の通路", LADF(...L_UP, "no")],
   ["park", "公園の中の道", LADF(...L_UP, "no")],
   ["sidewalk", "歩道がとなりにある車道（段差・柵）", LADF(...L_UP)],
-  ["steps", "階段", [["no", "通らない"], ["ramp", "自転車スロープ付きだけ（距離×8）"], ["yes", "通る（かついで上がる・距離×5）"]]],
-  ["brSteps", "🌉 橋の歩道の出入り口の階段", [["ramp", "自転車スロープつきとみなす"], ["steps", "ふつうの階段と同じ（上の設定）"]]],
-  ["bridge", "歩道橋", LADF(...L_UP, "no")],
-  ["tunnel", "地下道", LADF(...L_UP, "no")],
+  ["rampSteps", "🚲 スロープつき階段（ふつうの階段は 通らない）", LADF(1, 1.5, 3, 10, "no")],
+  ["bridge", "歩道橋・地下道", LADF(...L_UP, "no")],
   ["unkSurf", "舗装不明の道（路面が書いてない小道・農道）", LADF(...L_UP, "no")],
   ["unpaved", "砂利・土の道", LADF(...L_UP, "no")],
   ["xDet", "4車線の道を 交差点で渡れないとき、信号・横断歩道まで 行ってよい距離", [[0, "行かない（大回りして 渡れる交差点をさがす）"], [30, "30mまで（ペナルティ 行って帰る分）"], [60, "60mまで（ペナルティ 行って帰る分）"], [100, "100mまで（ペナルティ 行って帰る分）"], [150, "150mまで（ペナルティ 行って帰る分）"]]],
@@ -6931,6 +6961,7 @@ let cfg = (() => { try { const c = JSON.parse(localStorage.getItem("hosomichi_cf
         for (const [k, o, n] of [["turn", 0, 100], ["tunnel", 3, 1.5], ["xDet", 60, 30], ["oneway", 1.5, 1], ["unkSurf", 1.5, 3], ["station", "no", 10], ["park", "no", 10], ["riv", "off", 0.4], ["warp", "off", 0.4]]) if (c[k] === o || c[k] == null) c[k] = n;
         c.cfgV11 = 1; }
       if (!c.cfgV10) { delete c.bkSwalk; c.cfgV10 = 1; }   // 11/25 自転車歩行者道（bkSwalk）は 自転車道（pen.cycleway）と同じあつかいにしたので 設定からなくした
+      if (!c.cfgV13) { c.rampSteps = c.steps === "no" && c.brSteps === "steps" ? "no" : 3; delete c.steps; delete c.brSteps; delete c.tunnel; c.cfgV13 = 1; }   // 12/3 階段の設定は「スロープつき階段を通るか」だけに（ふつうの階段は いつも通らない）
       if (!c.cfgV12) { if (c.slope === 5 || c.slope == null) c.slope = 10; c.cfgV12 = 1; }   // 12/1 坂道のはじめは「避ける」（ペナルティ10）。かえていた人はそのまま
       if (!c.cfgV11) { delete c.bkSlow; c.cfgV11 = 1; }   // 11/25 🐢30km制限の道 は設定からなくした（細い道を好めば自然とそうなるので）
       if (!c.cfgV7) { if (c.station === 5 || c.station == null) c.station = "no"; c.cfgV7 = 1; }   // 11/24 駅の中の通路は はじめ 通らない（ユーザー：どう考えても楽しくない）。設定では かえられる
@@ -6969,7 +7000,7 @@ function renderCfg() {
   h += "<h4>🚲 自転車道</h4>" + pen(["cycleway"]) + get(["riv"]) + get(["bkLane"]) + get(["bkNavi"]) + '<div class="note">自転車道のなかま：倍率が小さいほど通りたい道（×1＝ふつうの道と同じ）。11/25 から ほかの「道の好み」と同じ足し算のなかまに<span class="hq">?</span><div class="hd">上から、信頼できる順だよ。🟦自転車専用通行帯・➡ナビラインは、地図（OSM）にそう書いてあっても、じっさいは道に何もないことがけっこうあるよ（あてにしすぎないでね）。🚲自転車道・サイクリングロードは 上の「自転車道」の倍率（大河川ぞいでCRの印がとぎれた所をつなぐ 自転車歩行者道も、同じ「自転車道」の倍率であつかうよ）。〰川べりは、小さい川ぞいの 車の来ない道（下の説明）。ぜんぶ「気にしない」だと いままでと同じルートだよ。通りたい（×0.8 など）にすると 少し遠回りしても その道を通るよ（🐢30km制限の道は、細い車道を好めば自然とそうなるので 11/25 に設定からなくしたよ。📍マークでの表示は今までどおり見られるよ）</div></div>' + '<div class="note">〰 川べり：小さい川ぞいの 車の来ない道を 通るよ<span class="hq">?</span><div class="hd">気にしない以外にすると、川べりの所は 🚶人が多い（歩く道 ×3 など）の分を数えないで、えらんだ倍率にするよ。川・水路・小川の線から20m以内で 川と同じ向きの、自転車道・歩道・小道・車は通行止めの道（📍マークの「〰 川べりの車の来ない道」）。自転車が走れない道・砂利・土の道は のぞくよ。公園の中でも この道は 通れるよ（公園の中の道の設定は かからない）。手元に道路データがあれば、遠くの川べりまで使えるよ</div></div>' + get(["warp", "warpMin"]) + '<div class="note">➡️ シンプルパスって？<span class="hq">?</span><div class="hd">車の少ない細い道（住宅街の道など）のなかで、曲がらずに遠くまで続いている道のことだよ。ここを通ると、曲がる回数も少なく、迷わず ずーっと進めるよ（道なりに進めて、曲がる回数が少ないので この名前）。地図の元データ（OSM）から自動で見つけた ためしのもので、いまは関東（東京・神奈川・埼玉・千葉）の人の多い市区のまわりだけ。📍マークの「道」でオンにすると 紫の線で見られるよ。倍率が小さいほど通りたい道（×1＝ふつうの道と同じ・×0.4＝どんどん通る）。長さは えらんだ長さ以上のものだけ使うよ。大きい道（4車線以上）を 信号も横断歩道もない所で わたる道は のぞいてあるよ</div></div>';
   h += "<h4>🚗 車の多さ</h4>" + pen(["residential,living_street,unclassified", "service", "tertiary", "secondary,primary,trunk"]);
   h += "<h4>🚶 人の多さ</h4>" + pen(["footway", "pedestrian"]) + get(["park", "station"]) + '<div class="note">公園の中を通る道・駅の通路のこと<span class="hq">?</span><div class="hd">公園の敷地の中を通る道のこと（人が歩いていて、自転車はひんしゅく）。川ぞいのサイクリングロードみたいな長い自転車道（400m以上）・自転車OKの道・〰川べりの車の来ない道（長さの半分以上が川べり）と、住宅街の道は、公園の中でも気にしないよ。配布データのはんいで見分けるよ<br><br>🚉駅のまわり150mにある、自由通路・コンコース・駅の中の通路のこと（人が多くて、自転車は押して歩く所）。配布データの駅一覧で見分けるよ<br><br>🏢団地の中・🪦霊園の中・🏫学校や工場の敷地・🏠私道や駐車場の中は、設定にはないけど、いつも「通らない」にしてあるよ（人の敷地なので ひんしゅくだよ）</div></div>';
-  h += "<h4>🪨 走りにくさ</h4>" + pen(["path,track"]) + get(["unpaved", "unkSurf", "steps", "brSteps", "bridge", "tunnel"]) + '<div class="note">川の橋の歩道は、出入り口が階段だけに見えても 自転車を押して上がれるスロープつきが多いよ<span class="hq">?</span><div class="hd">車の橋にそった歩道で 自転車も走れる所（地図に自転車OKと書いてある・警察のデータの「自転車も通れる歩道」）が 合わせて50m以上あれば、そこから 30m以内の階段を「スロープつき」とみなすよ（地図に「スロープなし」と書いてある階段はのぞく）。車の橋にそった歩道は 歩道橋あつかいにしないよ</div></div>'
+  h += "<h4>🪨 走りにくさ</h4>" + pen(["path,track"]) + get(["unpaved", "unkSurf", "rampSteps", "bridge"]) + '<div class="note">川の橋の歩道は、出入り口が階段だけに見えても 自転車を押して上がれるスロープつきが多いよ<span class="hq">?</span><div class="hd">車の橋にそった歩道で 自転車も走れる所（地図に自転車OKと書いてある・警察のデータの「自転車も通れる歩道」）が 合わせて50m以上あれば、そこから 30m以内の階段を「スロープつき」とみなすよ（地図に「スロープなし」と書いてある階段はのぞく）。車の橋にそった歩道は 歩道橋あつかいにしないよ</div></div>'
     + get(["stepsGuess", "steep"]) + '<div class="note">地図ではふつうの道だけど、標高で見つけた 階段・急坂っぽい所（地図の🪜⛰）<span class="hq">?</span><div class="hd">交差点から交差点までの80mまでの短い道で、はしとはしの高さの差を見るよ。🪜階段？＝車の道で20%・歩道や小道で10%より急（高さの差2.5m以上）。⛰急坂？＝10%より急（高さの差2m以上）で、じっさいは階段のこともけっこうあるよ。⛰急坂？の中でも、高さの差のほとんどが 15mの間に まとまっていて 25%より急な所（長い道の まん中だけ階段、みたいな所）は 🪜階段？にするよ。長い階段（15mの間で3m以上・30%より急）も 🪜階段？だよ（とちゅうで はしとはしの高さから飛び出した点は、崖や擁壁のずれとして すてるよ）。のぼりもくだりも同じだよ。地図に階段と書いてある所は「階段・歩道橋・砂利」の設定のほうだよ</div></div>'
     + get(["sidewalk"]) + '<div class="note">すぐ横に歩道がある道（段差や柵が多い）<span class="hq">?</span><div class="hd">道のすぐ横に、同じ向きの歩道がある道のこと（段差や柵があることが多いよ）。柵そのものは地図データにほとんどないので、歩道があるかで見分けるよ。🪨走りにくいの中で いちばん大きい倍率だけが使われるよ（11/25 から）</div></div>';
   h += '<h4>⛔ 逆走</h4>' + get(["oneway"]) + '<div class="note">「自転車を除く」の一方通行だけ 逆走するよ（少し避ける）<span class="hq">?</span><div class="hd">警察の交通規制データ（JARTIC）と地図（OSM）で「自転車を除く」になっている一方通行だけ、逆走するよ（少しだけ避ける）。自転車も一方通行の道や、わからない道は 逆走しないよ。「逆走を避ける」にすると、逆走の道を3倍の長さとして計算するから、遠回りが短ければ逆走しないよ。ほかの理由（🚗🚧など）と同じように 足し算で、🚲 自転車道のなかま（ナビライン・自転車専用通行帯など）の「通りたい」は 逆向きには効かないよ。「自転車を除く」の道は 自転車は逆向きに走ってもいい道だから、ほんとうは逆走じゃないよ（ここでは わかりやすく「逆走」って書いてるよ）</div></div>';
@@ -8464,6 +8495,7 @@ const ISSUES = [
 ];
 // 🆕 更新履歴：pushするたびに、日付時刻と変更点を1行ずつ足す（新しいものを上に）
 const UPDATES = [
+  ["2026-12-03 14:15", "🚲 自転車OKの歩道橋・地下道につながる階段と、bicycle=yes の階段を、スロープつき階段とみなすようにした（松戸駅の跨線橋・地下道など）。設定は「スロープつき階段」だけにした（ふつうの階段は いつも通らない・はじめは 避ける×3）。歩道橋と地下道は 1つの設定にまとめた"],
   ["2026-12-03 11:40", "☁ Googleドライブやファイルから読みこんだら、今日の軌跡が消えていたのを直した（読みなおすときに、この端末の古い記録で上書きしていた）"],
   ["2026-12-01 21:15", "📱 カメラなどに切りかえた間に スマホがページを捨てて開きなおされても、ナビ・記録を自動で続きから再開する。開きなおしたときは 家ではなく 前に見ていた所にもどす"],
   ["2026-12-01 18:55", "🔗 Xなどのアプリの中で、共有ルートのリンクを開いてもルートが出なかったのを直した（声の機能がない所で、プログラムがとちゅうで止まっていた）"],
