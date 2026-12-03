@@ -228,7 +228,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="map"></div>
 <div id="ring"></div>
 <div id="panel">
-  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1203.1500</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
+  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1203.1523</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
   <div id="prog"><div id="bar"><div></div></div><div id="msg"></div></div>   <!-- ゲージはどのタブでも見える -->
   <div class="body">
     <div id="topBar" style="display:flex;gap:6px;align-items:center;margin:2px 0 6px">   <!-- どのタブでも出す：🔍 地名さがし ＋ 🗑 ルート消去 -->
@@ -2279,7 +2279,7 @@ async function jarSigIn(bb, cfg) {
   return { sigs: jarSigClassify(E0, sigs.filter(ok), c), xws: jarXwClassify(E0, xws.filter(ok), c), miss: sigs.filter(p => !ok(p)).length + xws.filter(p => !ok(p)).length };
 }
 // 🎨 足あと：走った線を道にあてはめて「通った道（way の何番目の区間か）」を出す（端末にある道路データか配布データだけ）
-// 道の区間を 8m おきの点で見て、いちばん近い区間（15m 以内）に入れる。区間の6割（短い区間は少しでも）通ったら「通った」
+// 道の区間を 8m おきの点で見て、いちばん近い区間（15m 以内・進む向きと 45°以内）に入れる。区間の6割（短い区間は少しでも）通ったら「通った」
 const FOOT_CELL = 0.0005, footTiles = new Map();   // マス → { seg: [[way id, 何番目, 緯度1, 経度1, 緯度2, 経度2, 長さ]…], grid }
 async function footTile(k) {
   if (footTiles.has(k)) return footTiles.get(k);
@@ -2316,13 +2316,16 @@ async function footAccum(acc, runs) {   // 走った線を 8m おきに見て、
     const a = r[i - 1], b = r[i], d = hav(a[0], a[1], b[0], b[1]);
     if (d > 300) continue;   // GPS が飛んだ所
     const n = Math.max(1, Math.round(d / STEP));
+    const kx = Math.cos(a[0] * Math.PI / 180), vx = (b[1] - a[1]) * kx, vy = b[0] - a[0], vL = Math.hypot(vx, vy);
+    const along = sg => { if (!vL) return true; const sx = (sg[5] - sg[3]) * kx, sy = sg[4] - sg[2], sL = Math.hypot(sx, sy); return !sL || Math.abs(vx * sx + vy * sy) / (vL * sL) >= 0.7; };
     for (let s = 0; s < n; s++) {
       const la = a[0] + (b[0] - a[0]) * s / n, lo = a[1] + (b[1] - a[1]) * s / n;
       const t = await footTile(`0.01:${Math.floor(la / 0.01)},${Math.floor(lo / 0.01)}`);
       const gi = Math.floor(la / FOOT_CELL), gj = Math.floor(lo / FOOT_CELL);
       let best = null, bd = 15;
       for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (const n2 of t.grid.get((gi + x) + "," + (gj + y)) || []) {
-        const sg = t.seg[n2], dd = segDist(la, lo, sg); if (dd < bd) { bd = dd; best = sg; }
+        const sg = t.seg[n2]; if (!along(sg)) continue;   // 進む向きと 道の向きが 45°以上ちがう区間には 入れない（交差点で 横の道の はじっこが ぽこっと塗れていた・12/3）
+        const dd = segDist(la, lo, sg); if (dd < bd) { bd = dd; best = sg; }
       }
       if (!best) continue;
       const k = best[0], o = acc.get(k);
@@ -4023,7 +4026,7 @@ async function myExportBlob(pw) {   // 暗号化した中身（.enc）を作る�
     const k = localStorage.key(i); if (!k || !k.startsWith("hosomichi_")) continue;
     const v = localStorage.getItem(k); try { ls[k] = JSON.parse(v); } catch { ls[k] = v; lsRaw.push(k); }
   }
-  const out = { app: "hosomichi", kind: "mydata", ver: "1203.1500", at: new Date().toISOString(),
+  const out = { app: "hosomichi", kind: "mydata", ver: "1203.1523", at: new Date().toISOString(),
     localStorage: ls, lsRaw, hist: await idbDump("hosomichi_hist", "days"), foot: await idbDump("hosomichi_foot", "kv") };
   {   // 📷 写真（Blob）は JSON に入らないので、data:URL の文字にする
     const toUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
@@ -5754,7 +5757,7 @@ async function histCount() { try { const db = await histOpen(); return await new
 async function histClear() { const db = await histOpen(); await new Promise((ok, ng) => { const tx = db.transaction("days", "readwrite"); tx.objectStore("days").clear(); tx.oncomplete = ok; tx.onerror = () => ng(tx.error); }); }
 async function histDelDay(d) { const db = await histOpen(); await new Promise((ok, ng) => { const tx = db.transaction("days", "readwrite"); tx.objectStore("days").delete(d); tx.oncomplete = ok; tx.onerror = () => ng(tx.error); }); }   // 1日分だけ消す
 // 👣 足あとは「どの日が塗った道か」を覚えたキャッシュから作っているので、日を消したらキャッシュを捨てて、残っている日ぶんだけ計算しなおす
-async function footReset() { await footKv("segs4", {}); await footKv("done4", {}); await footKv("first4", {}); footRuns = null; footStat = null; footKnown = null; footFirst = {}; trkCityC.clear(); for (const k in trkImgC) delete trkImgC[k]; footDraw(); }
+async function footReset() { await footKv("segs5", {}); await footKv("done5", {}); await footKv("first5", {}); footRuns = null; footStat = null; footKnown = null; footFirst = {}; trkCityC.clear(); for (const k in trkImgC) delete trkImgC[k]; footDraw(); }
 async function histGet(d) { const db = await histOpen(); return await new Promise((ok, ng) => { const tx = db.transaction("days"), r = tx.objectStore("days").get(d); r.onsuccess = () => ok(r.result || null); r.onerror = () => ng(r.error || new Error("読めなかった")); tx.onabort = () => ng(tx.error || new Error("読みこみが中断されたよ")); }); }   // わけがわかるように、失敗は そのまま知らせる
 async function histMonth(ym) {   // その月の日ごとの きょり（中身の点は読まない）
   try {
@@ -6154,8 +6157,8 @@ function footCityOf(C, la, lo) {
 let footSegsP = null;   // あてはめ中に もう一回よばれたら、同じ結果を待つ（2回やらない）
 function footSegsAll(prog) { if (!footSegsP) footSegsP = footSegsRun(prog).finally(() => { footSegsP = null; }); return footSegsP; }
 async function footSegsRun(prog) {   // 過去の分（まだのものだけ あてはめて保存）＋今日の分
-  const segs = (await footKv("segs4")) || {}, first = await footKv("first4");   // 4：区間の名前を「両はしの点の番号」にしたので（配布データ v2）、あてはめなおし
-  const done = (first && (await footKv("done4"))) || {};   // first4：区間ごとに はじめて塗った日（なかったら ぜんぶ あてはめなおし）
+  const segs = (await footKv("segs5")) || {}, first = await footKv("first5");   // 4：区間の名前を「両はしの点の番号」にしたので（配布データ v2）、あてはめなおし
+  const done = (first && (await footKv("done5"))) || {};   // first4：区間ごとに はじめて塗った日（なかったら ぜんぶ あてはめなおし）
   const F = first || {};
   const today = ride && ride.pts.length > 1 ? dkey(ride.t0) : null;
   const days = (await histAll()).filter(R => R.d !== today && done[R.d] !== (R.pts || []).length);
@@ -6163,9 +6166,9 @@ async function footSegsRun(prog) {   // 過去の分（まだのものだけ あ
     prog(`道にあてはめてるよ… ${n + 1}/${days.length}日`);
     for (const [k, ...v] of await footMatchReq(footSplit(footAfter(days[n].pts || [])))) { segs[k] = v; if (!F[k] || F[k] > days[n].d) F[k] = days[n].d; }
     done[days[n].d] = days[n].pts.length;
-    await footKv("segs4", segs); await footKv("first4", F); await footKv("done4", done);
+    await footKv("segs5", segs); await footKv("first5", F); await footKv("done5", done);
   }
-  if (!first) await footKv("first4", F);
+  if (!first) await footKv("first5", F);
   footFirst = F;
   const all = Object.assign({}, segs);
   if (today) { prog("今日の分をあてはめてるよ…"); for (const [k, ...v] of await footMatchReq(footSplit(footAfter(ride.pts), footDbg))) all[k] = v; }
@@ -6547,7 +6550,7 @@ async function trkPast() {
     if (!n) return alert("過去の記録はまだないよ");
     if (!confirm(`過去の記録 ${n}日分を ぜんぶ消す？（👣足あと・市ごとの塗り・📷アルバムの写真も消えるよ）\n消したら元にもどせないよ（今日の軌跡は消えないよ）`)) return;
     if (!confirm("ほんとうに ぜんぶ消していい？")) return;
-    try { await histClear(); const td = ride ? dkey(ride.t0) : ""; await albClear(o => o.d !== td); await footKv("segs4", {}); await footKv("done4", {}); await footKv("first4", {}); footRuns = null; footStat = null; footKnown = null; footDraw(); addLog(`🗑 過去の記録 ${n}日分を消したよ（👣足あとも）`, "m"); } catch (e) { alert("消せなかったよ: " + e); }
+    try { await histClear(); const td = ride ? dkey(ride.t0) : ""; await albClear(o => o.d !== td); await footKv("segs5", {}); await footKv("done5", {}); await footKv("first5", {}); footRuns = null; footStat = null; footKnown = null; footDraw(); addLog(`🗑 過去の記録 ${n}日分を消したよ（👣足あとも）`, "m"); } catch (e) { alert("消せなかったよ: " + e); }
     trkPast();
   };
   $("calPrev").onclick = () => { trkYM = m ? [y, m - 1] : [y - 1, 11]; trkPast(); };
@@ -8496,6 +8499,7 @@ const ISSUES = [
 ];
 // 🆕 更新履歴：pushするたびに、日付時刻と変更点を1行ずつ足す（新しいものを上に）
 const UPDATES = [
+  ["2026-12-03 15:35", "👣 足あと：交差点で、横の道のはじっこが ぽこっと塗れてしまうのを直した（進む向きと ちがう向きの道には 入れない）。足あとは いちど 作りなおすよ"],
   ["2026-12-03 14:15", "🚲 自転車OKの歩道橋・地下道につながる階段と、bicycle=yes の階段を、スロープつき階段とみなすようにした（松戸駅の跨線橋・地下道など）。設定は「スロープつき階段」だけにした（ふつうの階段は いつも通らない・はじめは 避ける×3）。歩道橋と地下道は 1つの設定にまとめた（はじめは 避ける×3）"],
   ["2026-12-03 11:40", "☁ Googleドライブやファイルから読みこんだら、今日の軌跡が消えていたのを直した（読みなおすときに、この端末の古い記録で上書きしていた）"],
   ["2026-12-01 21:15", "📱 カメラなどに切りかえた間に スマホがページを捨てて開きなおされても、ナビ・記録を自動で続きから再開する。開きなおしたときは 家ではなく 前に見ていた所にもどす"],

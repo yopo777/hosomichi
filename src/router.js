@@ -1814,7 +1814,7 @@ async function jarSigIn(bb, cfg) {
   return { sigs: jarSigClassify(E0, sigs.filter(ok), c), xws: jarXwClassify(E0, xws.filter(ok), c), miss: sigs.filter(p => !ok(p)).length + xws.filter(p => !ok(p)).length };
 }
 // 🎨 足あと：走った線を道にあてはめて「通った道（way の何番目の区間か）」を出す（端末にある道路データか配布データだけ）
-// 道の区間を 8m おきの点で見て、いちばん近い区間（15m 以内）に入れる。区間の6割（短い区間は少しでも）通ったら「通った」
+// 道の区間を 8m おきの点で見て、いちばん近い区間（15m 以内・進む向きと 45°以内）に入れる。区間の6割（短い区間は少しでも）通ったら「通った」
 const FOOT_CELL = 0.0005, footTiles = new Map();   // マス → { seg: [[way id, 何番目, 緯度1, 経度1, 緯度2, 経度2, 長さ]…], grid }
 async function footTile(k) {
   if (footTiles.has(k)) return footTiles.get(k);
@@ -1851,13 +1851,16 @@ async function footAccum(acc, runs) {   // 走った線を 8m おきに見て、
     const a = r[i - 1], b = r[i], d = hav(a[0], a[1], b[0], b[1]);
     if (d > 300) continue;   // GPS が飛んだ所
     const n = Math.max(1, Math.round(d / STEP));
+    const kx = Math.cos(a[0] * Math.PI / 180), vx = (b[1] - a[1]) * kx, vy = b[0] - a[0], vL = Math.hypot(vx, vy);
+    const along = sg => { if (!vL) return true; const sx = (sg[5] - sg[3]) * kx, sy = sg[4] - sg[2], sL = Math.hypot(sx, sy); return !sL || Math.abs(vx * sx + vy * sy) / (vL * sL) >= 0.7; };
     for (let s = 0; s < n; s++) {
       const la = a[0] + (b[0] - a[0]) * s / n, lo = a[1] + (b[1] - a[1]) * s / n;
       const t = await footTile(`0.01:${Math.floor(la / 0.01)},${Math.floor(lo / 0.01)}`);
       const gi = Math.floor(la / FOOT_CELL), gj = Math.floor(lo / FOOT_CELL);
       let best = null, bd = 15;
       for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (const n2 of t.grid.get((gi + x) + "," + (gj + y)) || []) {
-        const sg = t.seg[n2], dd = segDist(la, lo, sg); if (dd < bd) { bd = dd; best = sg; }
+        const sg = t.seg[n2]; if (!along(sg)) continue;   // 進む向きと 道の向きが 45°以上ちがう区間には 入れない（交差点で 横の道の はじっこが ぽこっと塗れていた・12/3）
+        const dd = segDist(la, lo, sg); if (dd < bd) { bd = dd; best = sg; }
       }
       if (!best) continue;
       const k = best[0], o = acc.get(k);
