@@ -518,7 +518,7 @@ const map = L.map("map", { zoomControl: false, rotate: true, bearing: 0, rotateC
 { const v = lsGet("hosomichi_view", null), h = lsGet("hosomichi_home", null);   // 前に見ていた所とズームをもどす（なければ 🏠 家のまわり・都心）
   if (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)) map.setView([v[0], v[1]], v[2]);
   else if (Array.isArray(h) && h.length === 2 && h.every(Number.isFinite)) map.setView(h, 15); }
-map.on("moveend", () => { const c = map.getCenter(); lsSet("hosomichi_view", [+c.lat.toFixed(6), +c.lng.toFixed(6), map.getZoom()]); });   // 見ていた所を覚えておく
+map.on("moveend", () => { if (noSave) return; const c = map.getCenter(); lsSet("hosomichi_view", [+c.lat.toFixed(6), +c.lng.toFixed(6), map.getZoom()]); });   // 見ていた所を覚えておく
 let baseName = (() => { try { return localStorage.getItem("hosomichi_bg") || "cyclosm"; } catch { return "cyclosm"; } })();
 // 「自動」はやめた（前に自動にしていた人は 自転車用に）
 const BG_ALL = Object.keys(BASES);
@@ -1104,7 +1104,7 @@ $("myExp").onclick = async () => {
 };
 
 // 📥 書き出したJSONを読みこんで、この端末を おなじにする（ミラー：上書き）
-const MY_KEEP = new Set(["hosomichi_ver", "hosomichi_fake", "hosomichi_geook", "hosomichi_autopf", "hosomichi_pfday", "hosomichi_welcome"]);   // 端末ごとのものは のこす
+const MY_KEEP = new Set(["hosomichi_running", "hosomichi_view", "hosomichi_ver", "hosomichi_fake", "hosomichi_geook", "hosomichi_autopf", "hosomichi_pfday", "hosomichi_welcome"]);   // 端末ごとのものは のこす
 async function idbReplace(dbp, store, rows) {
   const db = await dbp;
   await new Promise((ok, ng) => { const tx = db.transaction(store, "readwrite"), st = tx.objectStore(store); st.clear(); for (const r of rows || []) st.put(r); tx.oncomplete = ok; tx.onerror = () => ng(tx.error); });
@@ -1124,6 +1124,7 @@ async function importMyBuf(buf) {   // 書き出したファイル（.enc / 前�
   const when = new Date(d.at).toLocaleString("ja-JP");
   if (!confirm(`${when} に書き出したデータで、この端末を上書きするよ。\n（過去の記録 ${(d.hist || []).length}日分・📷写真 ${d.album ? d.album.length + "枚" : "なし（この端末の写真はそのまま）"}）\n\n⚠ この端末の 家・お気に入り・ルート・印・設定・過去の記録・足あとは、ファイルの中身に入れかわるよ。もとにはもどせないよ。\n\nいい？`)) return;
   try {
+    noSave = true; ride = null;   // ⚠ 読みこんだ後の「読みなおし」のときに、この端末の古い記録で 上書きしないように（ページを閉じるときの保存を止める）
     for (const k of Object.keys(localStorage)) if (k.startsWith("hosomichi_") && !MY_KEEP.has(k)) localStorage.removeItem(k);
     const raw = new Set(d.lsRaw || []);
     for (const [k, v] of Object.entries(d.localStorage)) if (k.startsWith("hosomichi_") && !MY_KEEP.has(k)) localStorage.setItem(k, raw.has(k) ? v : JSON.stringify(v));
@@ -1136,7 +1137,7 @@ async function importMyBuf(buf) {   // 書き出したファイル（.enc / 前�
     }
     alert("読みこんだよ！ページを読みなおすね");
     location.reload();
-  } catch (err) { alert("とちゅうで失敗しちゃった: " + err); }
+  } catch (err) { noSave = false; alert("とちゅうで失敗しちゃった: " + err); }
 }
 $("myFile").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
@@ -4350,6 +4351,7 @@ function nearestOnRoute(p) {
 }
 // ---------- 📣 走った記録（SNS用）：走った道と、着いた所・時刻。この端末の中だけ ----------
 let ride = lsGet("hosomichi_ride", null), rideSaveT = 0;
+var noSave = false;   // データを読みこんでいる間は 保存しない
 const RIDE_GAP = 3 * 3600e3;
 let rideNav = false;   // いまの走りが ナビ（ルートあり）か 軌跡（ルートなし）か
 // 🚲 走った記録は「その日の分」：夜の0時か、🔄リセットで新しくなる（ルートを作りなおしても、ゴールに着いても切れない）
@@ -4371,8 +4373,8 @@ function rideStart() {
 function rideRollover() { if (ride && wid === null && ride.pts.length > 1 && dayOf(ride.t0) !== dayOf(Date.now())) { histPut(ride); rideNew(true); } }
 setTimeout(rideRollover, 1500); setInterval(rideRollover, 60000);
 addEventListener("pagehide", () => rideSave(true));
-document.addEventListener("visibilitychange", () => { if (document.hidden) { rideSave(true); const c = map.getCenter(); lsSet("hosomichi_view", [+c.lat.toFixed(6), +c.lng.toFixed(6), map.getZoom()]); } });   // 📷 カメラなどに切りかえたら すぐ保存（スマホがページを捨てても 消えないように）
-function rideSave(now) { if (!ride) return; if (now || Date.now() - rideSaveT > 20000) { rideSaveT = Date.now(); lsSet("hosomichi_ride", ride); } }
+document.addEventListener("visibilitychange", () => { if (document.hidden && !noSave) { rideSave(true); const c = map.getCenter(); lsSet("hosomichi_view", [+c.lat.toFixed(6), +c.lng.toFixed(6), map.getZoom()]); } });   // 📷 カメラなどに切りかえたら すぐ保存（スマホがページを捨てても 消えないように）
+function rideSave(now) { if (!ride || noSave) return; if (now || Date.now() - rideSaveT > 20000) { rideSaveT = Date.now(); lsSet("hosomichi_ride", ride); } }
 function rideEv(k, name, ll) {
   if (!ride || ride.ev.some(e => e.k === k && e.name === name)) return;
   ride.ev.push({ t: Date.now(), k, name, p: ll }); rideSave(true);
@@ -5548,6 +5550,7 @@ const ISSUES = [
 ];
 // 🆕 更新履歴：pushするたびに、日付時刻と変更点を1行ずつ足す（新しいものを上に）
 const UPDATES = [
+  ["2026-12-03 11:40", "☁ Googleドライブやファイルから読みこんだら、今日の軌跡が消えていたのを直した（読みなおすときに、この端末の古い記録で上書きしていた）"],
   ["2026-12-01 21:15", "📱 カメラなどに切りかえた間に スマホがページを捨てて開きなおされても、ナビ・記録を自動で続きから再開する。開きなおしたときは 家ではなく 前に見ていた所にもどす"],
   ["2026-12-01 18:55", "🔗 Xなどのアプリの中で、共有ルートのリンクを開いてもルートが出なかったのを直した（声の機能がない所で、プログラムがとちゅうで止まっていた）"],
   ["2026-11-30 14:50", "🪜 地図の 階段？・急坂？の印を、ルートと同じ見方にした（橋のたもとの坂の歩道に 印が出ているのに ルートが通っていた。前の印は いったん消えるよ）"],
