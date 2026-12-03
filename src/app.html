@@ -270,7 +270,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
       <div id="spotBox" style="margin-top:6px;font-size:12px;max-height:62vh;overflow:auto"></div>
     </div>
     <div id="tabData" class="spane" data-s="data">
-      <div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#e8f0fe;font-size:12px">🔒 家・ルート・印・設定は <b>この端末の中だけ</b>。どこにも送らないよ（☁ Googleドライブに送ったときだけ、暗号化したファイルを送るよ）<span class="hq">?</span><div class="hd">🏠 家・💾 保存したルート・🏁 スタンプ・🚫 通れない印・設定は、この端末の中だけに保存していて、どこにも送らないよ。<br>☁ Googleドライブに送ったときだけ、パスワードで暗号化したファイルを、あなたの Googleドライブの「アプリ専用の場所」に置くよ（ほかの人からは見えないよ・Googleにも中身は読めないよ）。<br>ただし、地図の画像・道路データ・住所や地名をさがすときは、見ている場所や入れた地名を、それぞれの地図サービス（OpenStreetMap・国土地理院など）に問い合わせるよ。アクセスした人の数だけ GoatCounter で数えているよ（だれかはわからない形で）。<br>共有URL・QR には、ルートや印の場所が入るよ（家は入らないよ）。</div></div>
+      <div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#e8f0fe;font-size:12px">🔒 家・ルート・印・設定は <b>この端末の中だけ</b>。どこにも送らないよ（☁ Googleドライブに送ったときだけ、暗号化したファイルを送るよ）<span class="hq">?</span><div class="hd">🏠 家・💾 保存したルート・🏁 スタンプ・🙅 通れない印・設定は、この端末の中だけに保存していて、どこにも送らないよ。<br>☁ Googleドライブに送ったときだけ、パスワードで暗号化したファイルを、あなたの Googleドライブの「アプリ専用の場所」に置くよ（ほかの人からは見えないよ・Googleにも中身は読めないよ）。<br>ただし、地図の画像・道路データ・住所や地名をさがすときは、見ている場所や入れた地名を、それぞれの地図サービス（OpenStreetMap・国土地理院など）に問い合わせるよ。アクセスした人の数だけ GoatCounter で数えているよ（だれかはわからない形で）。<br>共有URL・QR には、ルートや印の場所が入るよ（家は入らないよ）。</div></div>
       <div style="font-size:12px;margin-top:8px;padding:6px 8px;border:1px solid #ddd;border-radius:8px">
         <b>🔁 ミラーリング</b>
         <div style="font-size:11px;color:#666;margin-top:2px">家・ルート・記録・写真を、ほかの端末と おなじにするよ<span class="hq">?</span><div class="hd">家・お気に入り・保存したルート・印・設定・🗓過去の記録・👣足あと・📷アルバムの写真を、1つのファイルにまとめて、暗号化してダウンロードするよ。スマホとパソコンのあいだで、この端末の中身をおなじにするための機能（ミラーリング）だよ。<br>ファイルは パスワードで <b>暗号化</b>するよ（AES-256）。読みこむときも おなじパスワードがいるよ。パスワードは どこにも保存しないので、わすれないでね。<br>「⬆ 読みこむ」は、この端末のデータを ファイルの中身で <b>上書き</b>して、書き出した端末とおなじにするよ（スマホ → パソコンのミラー用）。道路データ・この端末だけの設定（自動でためる・ためしの現在地など）はそのままだよ。<br>⚠ 家の場所や走った道がぜんぶ入っているよ。暗号化していても、人にわたしたり 公開の場所に置いたりしないでね</div></div>
@@ -448,7 +448,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <button id="gps" title="ナビ開始・終了（ルートがないときは軌跡）">🚲</button><div id="gpsL">ナビ開始</div><button id="locBtn" title="現在地へ"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".2"/><circle cx="12" cy="12" r="6" fill="currentColor" stroke="#fff" stroke-width="2"/></svg></button><div id="locL">現在地</div>
 <button id="alt" title="ルートを切りかえる"><span id="altN">1</span><small id="altL"></small></button>
 <button id="ft" title="👣足あと（塗れた道）を出す／かくす">👣<small id="ftL">足あと</small></button>
-<button id="mk" title="マークと📌スポット（⭐🏠🔒🚫）を出す／かくす（長押し：このあたりの🪜階段？・⛰急坂？を見る）">📍<small id="mkL">マーク</small></button>
+<button id="mk" title="マークと📌スポット（⭐🏠🔒🙅）を出す／かくす（長押し：このあたりの🪜階段？・⛰急坂？を見る）">📍<small id="mkL">マーク</small></button>
 <button id="col" title="地図の種類">🗺<small id="colL"></small></button>
 <div id="legend"></div>
 <div id="qToast"></div>
@@ -1440,7 +1440,7 @@ function startJob(s, g, jcfg, prefix, loop, poi, loopVia, extra) {
   clearInterval(tickTimer); tickTimer = setInterval(showProg, 250); showProg();
   rtDrop = false;
   const myJob = job, send = () => { if (job !== myJob) return;   // 待っている間に 止めた・消した
-    worker.postMessage({ s, g, cfg: { ...jcfg, alts: "no" }, blocks: blocks.filter(b => !BLK_SOFT(b.r)).map(b => b.p), oks: blocks.filter(b => BLK_FIX(b.r)).map(b => [...b.p, b.r]), avoids: blocks.filter(b => b.r === "a").map(b => b.p), prefers: blocks.filter(b => b.r === "w").map(b => b.p), loop: loop || 0, poi: poi || null, via: loopVia || null, others: otherRoutes, ...(extra || {}) });   // 🚫 通れない印は設定とは別にわたす（共有URLに入らないように）
+    worker.postMessage({ s, g, cfg: { ...jcfg, alts: "no" }, blocks: blocks.filter(b => !BLK_SOFT(b.r)).map(b => b.p), oks: blocks.filter(b => BLK_FIX(b.r)).map(b => [...b.p, b.r]), avoids: blocks.filter(b => b.r === "a").map(b => b.p), prefers: blocks.filter(b => b.r === "w").map(b => b.p), loop: loop || 0, poi: poi || null, via: loopVia || null, others: otherRoutes, ...(extra || {}) });   // 🙅 通れない印は設定とは別にわたす（共有URLに入らないように）
   };
   // 👣 もう塗った道をさけるときは、今日の分まで あてはめおわってから計算する（その待ちも 所要時間に入る）
   if (!prefix && +jcfg.paintPen > 1) { lastProg = { stage: 1, msg: "👣 足あと（もう塗った道）を読んでるよ" }; showProg(); const t0 = Date.now(); paintSend().then(() => { paintWait = (Date.now() - t0) / 1000; send(); }); }
@@ -3962,7 +3962,7 @@ const CFG_DEF = { bkLane: 1, bkNavi: 1, pen: { living_street: 0.4, residential: 
 Object.assign(CFG_DEF, { areaV2: 1, bridgeV2: 1, avoidV2: 1, penV2: 1, cfgV3: 1, cfgV4: 1, cfgV5: 1, cfgV6: 1, cfgV7: 1, cfgV8: 1, cfgV9: 1, cfgV10: 1, cfgV11: 1, cfgV12: 1, cfgV13: 1, cfgV14: 1 });
 const BK_OPT = LADF(...L_ALL);   // 🚲 自転車道のなかま ぜんぶ同じ
 const OTHER_ROWS = [
-  ["avoidPen", "⚠ 通りたくない道", LADF(1.5, 3, 5, 10)],
+  ["avoidPen", "😣 通りたくない道", LADF(1.5, 3, 5, 10)],
   ["alts", "第2・第3のルート", [["yes", "作る（えらべる・少し時間がかかる）"], ["no", "作らない（早い）"]]],
   ["turn", "曲がる回数", [[0, "気にしない（ペナルティ 0）"], [100, "少なめ（ペナルティ 1回100m）"], [300, "できるだけ少なく（ペナルティ 1回300m）"], [600, "とにかく少なく（ペナルティ 1回600m）"]]],
   ["oneway", "逆走（自転車を除くの一方通行）", LADF(...L_UP, "no")],   // 11/25 ほかの道と同じ えらぶ所（距離×◯・足し算）にそろえた
@@ -4062,7 +4062,7 @@ function renderCfg() {
     + get(["sidewalk"]) + '<div class="note">すぐ横に歩道がある道（段差や柵が多い）<span class="hq">?</span><div class="hd">道のすぐ横に、同じ向きの歩道がある道のこと（段差や柵があることが多いよ）。柵そのものは地図データにほとんどないので、歩道があるかで見分けるよ。🪨走りにくいの中で いちばん大きい倍率だけが使われるよ（11/25 から）</div></div>';
   h += '<h4>⛔ 逆走</h4>' + get(["oneway"]) + '<div class="note">「自転車を除く」の一方通行だけ 逆走するよ（少し避ける）<span class="hq">?</span><div class="hd">警察の交通規制データ（JARTIC）と地図（OSM）で「自転車を除く」になっている一方通行だけ、逆走するよ（少しだけ避ける）。自転車も一方通行の道や、わからない道は 逆走しないよ。「逆走を避ける」にすると、逆走の道を3倍の長さとして計算するから、遠回りが短ければ逆走しないよ。ほかの理由（🚗🚧など）と同じように 足し算で、🚲 自転車道のなかま（ナビライン・自転車専用通行帯など）の「通りたい」は 逆向きには効かないよ。「自転車を除く」の道は 自転車は逆向きに走ってもいい道だから、ほんとうは逆走じゃないよ（ここでは わかりやすく「逆走」って書いてるよ）</div></div>';
   h += "<h4>⛰ 坂道（のぼり）</h4>" + get(["slope"]) + '<div class="note">のぼり1mを、平らな道の何m分と数えるか<span class="hq">?</span><div class="hd">のぼり1mを、平らな道の何m分と数えるか（長いのぼりで疲れたくないとき。短い急な所は 下の⛰急坂？・🪜階段？ で）。くだりは気にしないよ（国土地理院の標高データを使うので、少しだけ時間がかかるよ）</div></div>';
-  h += "<h4>👍 通りたい・⚠ 通りたくない（かけ算）</h4>" + get(["kodo"]) + '<div class="note">旧東海道みたいな旧街道を、遠回りしても通るよ<span class="hq">?</span><div class="hd">旧東海道・旧中山道・甲州道中みたいな旧街道を、遠回りしても通るよ（×0.6 なら 1m を 0.6m 分と数える）。「国道○号旧道」みたいなバイパスにされた旧道は半分くらいの効き目。国道1号みたいな幹線国道は、むかしの街道でも対象外だよ。気にしない以外にすると、計算が少しおそくなるよ</div></div>' + get(["paintPen"]) + '<div class="note">まだ塗っていない道を通るルートにするよ<span class="hq">?</span><div class="hd">もう塗った道（👣足あと・今日の分も）を さけて、まだ塗っていない道を通るルートにするよ。行き止まりや遠回りもふえるので、塗りたいときだけ</div></div>' + get(["avoidPen"]) + '<div class="note">印のいちばん近い道を、何倍の長さと数えるか<span class="hq">?</span><div class="hd">地図を長おし →「⚠ 通りたくない」でつけた印の、いちばん近い道（12m以内）を、その道まるごと 何倍の長さと数えるか（×5 なら 100m の道を 500m 分）。「🚫 通れない」の印は、いつも通らないよ</div></div>';
+  h += "<h4>👍 通りたい・😣 通りたくない（かけ算）</h4>" + get(["kodo"]) + '<div class="note">旧東海道みたいな旧街道を、遠回りしても通るよ<span class="hq">?</span><div class="hd">旧東海道・旧中山道・甲州道中みたいな旧街道を、遠回りしても通るよ（×0.6 なら 1m を 0.6m 分と数える）。「国道○号旧道」みたいなバイパスにされた旧道は半分くらいの効き目。国道1号みたいな幹線国道は、むかしの街道でも対象外だよ。気にしない以外にすると、計算が少しおそくなるよ</div></div>' + get(["paintPen"]) + '<div class="note">まだ塗っていない道を通るルートにするよ<span class="hq">?</span><div class="hd">もう塗った道（👣足あと・今日の分も）を さけて、まだ塗っていない道を通るルートにするよ。行き止まりや遠回りもふえるので、塗りたいときだけ</div></div>' + get(["avoidPen"]) + '<div class="note">印のいちばん近い道を、何倍の長さと数えるか<span class="hq">?</span><div class="hd">地図を長おし →「😣 通りたくない」でつけた印の、いちばん近い道（12m以内）を、その道まるごと 何倍の長さと数えるか（×5 なら 100m の道を 500m 分）。「🙅 通れない」の印は、いつも通らないよ</div></div>';
   h += '<div style="margin-top:8px;padding-top:6px;border-top:1px solid #ddd"><label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:bold"><input type="checkbox" id="cfgAutoRj"' + (cfg.autoRj !== false ? " checked" : "") + '>オートリルートをする</label><div class="note">外れたら3秒後に、自動で ルートにもどる道を作るよ。オフのときだけ「ルートにもどる」ボタンが出るよ</div></div>';
   h += '<div style="margin-top:6px;font-size:13px">オートリルートの合流：いまから <select id="cfgRejoinKm">' + [1, 2, 3, 4, 5].map(k => '<option value="' + k + '"' + (k === (+cfg.rejoinKm || 2) ? ' selected' : '') + '>' + k + 'km</option>').join('') + '</select> 先</div>';
   h += '<div class="note" style="margin-top:6px">設定はこの端末におぼえておくよ。変えたらもう一度「ルートを作る」を押してね</div>';
@@ -4155,7 +4155,7 @@ function pinPopup(ll, v, title, note, acts, only, knownAddr) {   // only：acts 
     + (only ? "<div class='subBtns'><button data-sv='1'>📷 ストビュー</button><button data-ph='1'>🛰 航空写真</button></div>" : "")
     + (only ? "" : (follow ? "" : "ここを<br><button class='rtBtn' data-k='from' style='color:#188038'>🚲 出発にする</button><button class='rtBtn' data-k='via' style='color:#1a73e8'>📍 経由地にする</button><button class='rtBtn' data-k='to' style='color:#d93025'>🏁 目的地にする</button><hr class='pinHr'>")
     + "<div class='subBtns'><button data-fav='1'>⭐ お気に入り</button><button data-home='1'>🏠 ここを自宅にする</button><button data-sec='1'>🔒 秘密の場所</button>"
-    + "<button data-b='o' style='color:#c00'>🚫 通れない</button><button data-b='a' style='color:#b06000'>⚠ 通りたくない</button><button data-sv='1'>📷 ストビュー</button><button data-ph='1'>🛰 航空写真</button>"
+    + "<button data-b='o' style='color:#c00'>🙅 通れない</button><button data-b='a' style='color:#b06000'>😣 通りたくない</button><button data-sv='1'>📷 ストビュー</button><button data-ph='1'>🛰 航空写真</button>"
     + "<br><button data-fake='1' style='color:#888'>🧪 ここを現在地にする（debug用）</button>"   // いちばん下：ふだんは使わない
     + (fakePos ? "<br><button data-fake='0' style='color:#1a73e8'>🧪 本当の現在地にもどす（debug用）</button>" : "") + "</div>");
   const pop = L.popup().setLatLng(ll).setContent(div).openOn(map);
@@ -4638,7 +4638,7 @@ const nbWhen = (h, w) => [nbWk(w), nbHm(h)].filter(Boolean).join(" ");
 // 📍マークを出すズーム：マークのタブの「マークを表示するレベル」「スポットを表示するレベル」で ぜんぶまとめて ずらす（[ふつうのズーム, いちばん引いてよいズーム]）
 const MK_FLOOR = { spot: 11, road: 13, ow: 14, nb: 12, ox: 13, jx: 13, rwl: 12, rwa: 9, riv: 9, slope: 13, dbg: 14, jar: 13, pt: 10 };   // これより引いては出さない（道のデータを読む物は 重いので）
 const MK_LV = [["近くだけ", 18], ["ふつう", 16], ["ひろめ", 15], ["もっとひろめ", 14], ["いつも", null]];   // [名前, 出すズーム]。マーク・スポット・デバッグ ぜんぶ同じズーム   // いつも＝ズームでは消さない（読むマスの数の上限まで。重い）
-// 📍マーク（道の線・はんい・川・標識・休けい…・デバッグ）は 📍マークのタブの「マークを表示するレベル」、📌スポット（⭐🏠🔒🚫⚠）は 📌スポットのタブの「スポットを表示するレベル」
+// 📍マーク（道の線・はんい・川・標識・休けい…・デバッグ）は 📍マークのタブの「マークを表示するレベル」、📌スポット（⭐🏠🔒🙅😣）は 📌スポットのタブの「スポットを表示するレベル」
 const MK_KEY = k => k === "pt" ? "hosomichi_ptlv" : ["rwl", "rwa", "riv", "dbg", "jar"].includes(k) ? "hosomichi_hllv" : "hosomichi_mklv";   // 🎨 ハイライト（道の線・はんい・川）は ハイライトのレベル。はじめは マークのレベルと同じ
 const IS_PC = (() => { try { return matchMedia("(pointer: fine) and (hover: hover)").matches; } catch { return false; } })();   // パソコン（マウス）か。🎨 ハイライト「いつも」のとき 読むマスを多くする
 const hlAll = () => lsGet("hosomichi_hllv", lsGet("hosomichi_mklv", 1)) === 4;
@@ -5538,11 +5538,11 @@ function setFollow(on) {
 }
 document.addEventListener("visibilitychange", () => { if (wid !== null && document.visibilityState === "visible") wake(); });
 
-// ---------- 🚫 通れない印（自分だけ・この端末に保存） ----------
+// ---------- 🙅 通れない印（自分だけ・この端末に保存） ----------
 // 📝 デバッグ → 課題：わかっている問題のメモ（ここに足していく）
 const ISSUES = [
   ["🪜 階段に案内されることがある", "地図データに「階段」と書いてない階段に、ルートが通っちゃうことがあるよ（例：県道に降りる石段）。いまは「階段・石段」の名前や、坂がすごく急なことから見分けてるけど、ぜんぶはわからないの。",
-    "見つけたら、地図を長おし →「🚫 通れない」をつけてね。OpenStreetMap に階段（highway=steps）と書きたせば、みんなのルートからも消えるよ"],
+    "見つけたら、地図を長おし →「🙅 通れない」をつけてね。OpenStreetMap に階段（highway=steps）と書きたせば、みんなのルートからも消えるよ"],
   ["⛰ 電波のない所で 地図の絵が出ない", "地図の絵は その場でネットから取るだけで、端末にためていないよ。山岳道路などでは灰色になるの（ルートの線・現在地・曲がる案内は出るよ）。坂の見分け・地名さがし・住所の読み上げも ネットがいるよ。",
     "家でルートを作ってから出かける。直すなら「ルートのまわりの地図を先に入れておく」（地図サービスのルールを確かめてから）"],
   ["⛰ すごく急な坂が 🪜階段？になる", "標高で 15mの間に30%より急な所は 🪜階段？にしているので、すごく急な坂も階段あつかいになって 通らないことがあるよ（階段を坂とまちがえるよりは ましなので、迷ったら階段にしているの）。",
@@ -5552,6 +5552,7 @@ const ISSUES = [
 ];
 // 🆕 更新履歴：pushするたびに、日付時刻と変更点を1行ずつ足す（新しいものを上に）
 const UPDATES = [
+  ["2026-12-03 15:40", "🙅 自分でつける「通れない」「通りたくない」の印を 🙅・😣 にした（🚫⚠️ だと 本物の標識と まちがえやすいので）"],
   ["2026-12-03 15:35", "👣 足あと：交差点で、横の道のはじっこが ぽこっと塗れてしまうのを直した（進む向きと ちがう向きの道には 入れない）。足あとは いちど 作りなおすよ"],
   ["2026-12-03 14:15", "🚲 自転車OKの歩道橋・地下道につながる階段と、bicycle=yes の階段を、スロープつき階段とみなすようにした（松戸駅の跨線橋・地下道など）。設定は「スロープつき階段」だけにした（ふつうの階段は いつも通らない・はじめは 避ける×3）。歩道橋と地下道は 1つの設定にまとめた（はじめは 避ける×3）"],
   ["2026-12-03 11:40", "☁ Googleドライブやファイルから読みこんだら、今日の軌跡が消えていたのを直した（読みなおすときに、この端末の古い記録で上書きしていた）"],
@@ -5637,8 +5638,8 @@ let blocks = lsGet(BKEY, []).filter(b => b && Array.isArray(b.p));
   const n0 = blocks.length; blocks = blocks.filter(b => !["w", "k", "g"].includes(b.r));
   if (blocks.length < n0) { lsSet(BKEY, blocks); setTimeout(() => addLog(`📌 前の印（👍 通りたい・✅ 通れる・⤴️ 坂だった）を ${n0 - blocks.length}こ 消したよ`, "m"), 1500); }
 }
-const blkLayer = L.layerGroup().addTo(map), blkFixLayer = L.layerGroup();   // blkFixLayer：🚫通れない・⚠通りたくない・🪜✕ 階段じゃない・🪜✓ 階段だった の印（🪜⛰マークと同じく ズーム16以上だけ出す）
-const BLK_IC = r => r === "a" ? "⚠️" : r === "n" ? '<span style="display:inline-block;vertical-align:-2px">' + SPOT_SVG.nost + '</span>' : r === "y" ? '<span style="display:inline-block;vertical-align:-2px">' + SPOT_SVG.yest + '</span>' : "🚫", BLK_NM = r => r === "a" ? "通りたくない" : r === "n" ? "階段じゃない" : r === "y" ? "階段だった" : "通れない";   // n：🪜✕ 階段じゃない（🪜階段？→⛰急坂？）・y：🪜✓ 階段だった（⛰急坂？→🪜階段？）
+const blkLayer = L.layerGroup().addTo(map), blkFixLayer = L.layerGroup();   // blkFixLayer：🙅通れない・😣通りたくない・🪜✕ 階段じゃない・🪜✓ 階段だった の印（🪜⛰マークと同じく ズーム16以上だけ出す）
+const BLK_IC = r => r === "a" ? "😣" : r === "n" ? '<span style="display:inline-block;vertical-align:-2px">' + SPOT_SVG.nost + '</span>' : r === "y" ? '<span style="display:inline-block;vertical-align:-2px">' + SPOT_SVG.yest + '</span>' : "🙅", BLK_NM = r => r === "a" ? "通りたくない" : r === "n" ? "階段じゃない" : r === "y" ? "階段だった" : "通れない";   // n：🪜✕ 階段じゃない（🪜階段？→⛰急坂？）・y：🪜✓ 階段だった（⛰急坂？→🪜階段？）
 const BLK_TX = r => r === "n" ? "🪜✕" : r === "y" ? "🪜✓" : BLK_IC(r);   // ログ用（文字だけ）
 const BLK_SOFT = r => r === "a" || r === "n" || r === "y";   // 道を切らない印（🚫 いがい）
 const BLK_FIX = r => r === "n" || r === "y";   // 標高の 🪜⛰ を直す印（🪜✕ 階段じゃない・🪜✓ 階段だった）
@@ -5655,19 +5656,19 @@ function drawBlocks() {
     div.querySelector("button").onclick = () => { blocks.splice(i, 1); saveBlocks(); map.closePopup(); if (BLK_FIX(b.r)) slopeRecheck(b.p); addLog(`${BLK_TX(b.r)} ${BLK_NM(b.r)}の印を1つ消したよ`); };
     m.bindPopup(div);
   });
-  const na = blocks.filter(b => b.r === "a").length, ng = blocks.filter(b => b.r === "n").length, ny = blocks.filter(b => b.r === "y").length; if ($("blkN")) $("blkN").textContent = `（🚫 通れない ${blocks.length - na - ng - ny}・⚠ 通りたくない ${na}・🪜✕ 階段じゃない ${ng}・🪜✓ 階段だった ${ny}）`;
+  const na = blocks.filter(b => b.r === "a").length, ng = blocks.filter(b => b.r === "n").length, ny = blocks.filter(b => b.r === "y").length; if ($("blkN")) $("blkN").textContent = `（🙅 通れない ${blocks.length - na - ng - ny}・😣 通りたくない ${na}・🪜✕ 階段じゃない ${ng}・🪜✓ 階段だった ${ny}）`;
   // 一覧：タップでその場所を地図で見る・🗑で消す
   const L0 = $("blkList");
   if (L0) {
     L0.innerHTML = blocks.length ? blocks.map((b, i) => `<div style="display:flex;align-items:center;gap:6px;padding:4px 6px;border-bottom:1px solid #f3f3f3;font-size:12px">
         <span>${BLK_IC(b.r)}</span><span style="flex:1;cursor:pointer" data-go="${i}">${BLK_NM(b.r)} <span style="color:#888;font-size:11px">${b.t || ""}</span> <span style="color:#1a73e8;font-size:11px">地図で見る</span></span>
         <button data-del="${i}" style="font-size:11px;padding:2px 6px;border:1px solid #ddd;border-radius:6px;background:#fff">🗑</button></div>`).join("")
-      : '<div style="padding:8px;color:#888;font-size:12px">まだないよ。地図を長おし →「🚫 通れない」か「⚠ 通りたくない」でつけてね</div>';
+      : '<div style="padding:8px;color:#888;font-size:12px">まだないよ。地図を長おし →「🙅 通れない」か「😣 通りたくない」でつけてね</div>';
     for (const e of L0.querySelectorAll("[data-go]")) e.onclick = () => { const b = blocks[+e.dataset.go]; if (follow) setFollow(false); map.setView(b.p, 18); $("panel").classList.add("min"); $("tog").textContent = "ひらく"; };
-    for (const e of L0.querySelectorAll("[data-del]")) e.onclick = () => { if (!confirm("この印を消す？")) return; blocks.splice(+e.dataset.del, 1); saveBlocks(); addLog("🚫 印を1つ消したよ"); };
+    for (const e of L0.querySelectorAll("[data-del]")) e.onclick = () => { if (!confirm("この印を消す？")) return; blocks.splice(+e.dataset.del, 1); saveBlocks(); addLog("🙅 印を1つ消したよ"); };
   }
 }
-// 📌 スポットタブ：登録した地点をぜんぶ一覧に（🏠家・🔒秘密の場所・🚫通れない・⚠通りたくない）
+// 📌 スポットタブ：登録した地点をぜんぶ一覧に（🏠家・🔒秘密の場所・🙅通れない・😣通りたくない）
 // 📌 登録した地点（キー：h＝家・f0＝お気に入り・s0＝秘密の場所・b0＝印）を さわる関数（📌スポットのタブと、地図のタップで使う）
 const ptObj = k => k === "h" ? null : k[0] === "s" ? secrets[+k.slice(1)] : k[0] === "f" ? favs[+k.slice(1)] : blocks[+k.slice(1)];
 const ptPos = k => k === "h" ? home : ptObj(k).p;
@@ -5720,13 +5721,13 @@ function spotsTabDraw() {
   const bo = newest(blocks).filter(([b]) => !BLK_SOFT(b.r)), ba = newest(blocks).filter(([b]) => b.r === "a"), bw = newest(blocks).filter(([b]) => b.r === "w"), bk = newest(blocks).filter(([b]) => b.r === "k"), bg = newest(blocks).filter(([b]) => b.r === "n"), by = newest(blocks).filter(([b]) => b.r === "y");
   const plv = lsGet("hosomichi_ptlv", 1);
   T.innerHTML = `<div style="font-size:12px;margin:4px 0 6px">スポットを表示するレベル：` + MK_LV.map(([t], i) => `<label style="margin-right:8px;white-space:nowrap"><input type="radio" name="ptlv" data-ptlv="${i}"${plv === i ? " checked" : ""}> ${t}</label>`).join("")
-    + `<span class="hq">?</span><div class="hd">⭐🏠🔒🚫⚠ と、🪜✕（階段じゃない）・🪜✓（階段だった）の印を ぜんぶまとめて、地図をどれくらい引いても出すか決めるよ。いまのレベルだと ズーム${MZ("pt")}から${plv === 4 ? "（いつも＝ズームでは消さないよ）" : ""}。右はしの📍ボタンで かくしているときは レベルに関係なく出さないよ</div></div>`
+    + `<span class="hq">?</span><div class="hd">⭐🏠🔒🙅😣 と、🪜✕（階段じゃない）・🪜✓（階段だった）の印を ぜんぶまとめて、地図をどれくらい引いても出すか決めるよ。いまのレベルだと ズーム${MZ("pt")}から${plv === 4 ? "（いつも＝ズームでは消さないよ）" : ""}。右はしの📍ボタンで かくしているときは レベルに関係なく出さないよ</div></div>`
     + `<div style="font-size:12px;color:#666;margin:2px 0 4px">📌 名前をタップでその場所へ。長おしで名前をかえるよ<span class="hq">?</span><div class="hd">📌 登録した地点の一覧だよ。名前をタップでその場所へ、長おし（パソコンは右クリック）で名前をかえられるよ。つけるのは 地図を長おしから。ぜんぶ この端末の中だけ</div></div>`
     + sec(`⭐ お気に入り ${favs.length}`, "よく行く所。SNSでは消さないよ", newest(favs).map(([q, i]) => row("⭐", q.name || "お気に入り", "f" + i)).join(""))
     + sec("🏠 自宅", "SNSでは まわりを消すよ。「自宅まで約○km」にも使うよ", home ? row("🏠", homeName || "自宅", "h") : "")
     + sec(`🔒 秘密の場所 ${secrets.length}`, "親せきの家・職場など。SNSでは家と同じように まわりを消すよ", newest(secrets).map(([q, i]) => row("🔒", q.name || "秘密の場所", "s" + i)).join(""))
-    + sec(`🚫 通れない ${bo.length}`, "いちばん近い道（12m以内）を ルートに使わないよ", bo.map(([b, i]) => row("🚫", b.name || "通れない", "b" + i)).join(""))
-    + sec(`⚠ 通りたくない ${ba.length}`, "いちばん近い道を まるごと避けるよ（どれくらいかは ⚙設定 → 🚲道の好み）", ba.map(([b, i]) => row("⚠️", b.name || "通りたくない", "b" + i)).join(""))
+    + sec(`🙅 通れない ${bo.length}`, "いちばん近い道（12m以内）を ルートに使わないよ", bo.map(([b, i]) => row("🙅", b.name || "通れない", "b" + i)).join(""))
+    + sec(`😣 通りたくない ${ba.length}`, "いちばん近い道を まるごと避けるよ（どれくらいかは ⚙設定 → 🚲道の好み）", ba.map(([b, i]) => row("😣", b.name || "通りたくない", "b" + i)).join(""))
     + sec(`${BLK_IC("n")} 階段じゃない ${bg.length}`, "🪜階段？のマークから つけた所。いちばん近い道を ⛰急坂？にするよ", bg.map(([b, i]) => row(BLK_IC("n"), b.name || "階段じゃない", "b" + i)).join(""))
     + sec(`${BLK_IC("y")} 階段だった ${by.length}`, "⛰急坂？のマークから つけた所。いちばん近い道を 🪜階段？にするよ", by.map(([b, i]) => row(BLK_IC("y"), b.name || "階段だった", "b" + i)).join(""));
   const pos = ptPos, rename = ptRename;
@@ -5761,7 +5762,7 @@ function addBlock(ll, r) {
   addrName(b.p).then(n => { if (n) { b.name = n; lsSet(BKEY, blocks); try { spotsTabDraw(); } catch {} } }).catch(() => {});   /* 名前は住所 */
   if (r === "n") return addLog(`🪜✕ 階段じゃない印をつけたよ。次のルート計算から、その道は ⛰急坂？として少し避けるよ`, "m");
   if (r === "y") return addLog(`🪜✓ 階段だった印をつけたよ。次のルート計算から、その道は 🪜階段？としてあつかうよ`, "m");
-  addLog(r === "a" ? `⚠ 通りたくない印をつけたよ。次のルート計算から、その道を避けるよ` : `🚫 通れない印をつけたよ。次のルート計算から通らないよ`, "ok");
+  addLog(r === "a" ? `😣 通りたくない印をつけたよ。次のルート計算から、その道を避けるよ` : `🙅 通れない印をつけたよ。次のルート計算から通らないよ`, "ok");
 }
 // URL・QR用にみじかくする：理由1文字＋緯度経度（10万倍の36進数）
 function blkEncode() { return blocks.map(b => b.r + Math.round(b.p[0] * 1e5).toString(36) + "." + Math.round(b.p[1] * 1e5).toString(36)).join("_"); }
@@ -5775,10 +5776,10 @@ drawBlocks();
 if (location.hash.startsWith("#blk=")) {
   const add = blkDecode(location.hash.slice(5));
   history.replaceState(null, "", location.pathname + location.search);
-  if (add.length && confirm(`🚫 通れない印 ${add.length}個を読みこむ？（今の印に足すよ）`)) {
+  if (add.length && confirm(`🙅 通れない印 ${add.length}個を読みこむ？（今の印に足すよ）`)) {
     let n = 0;
     for (const b of add) if (!blocks.some(c => Math.abs(c.p[0] - b.p[0]) < 5e-5 && Math.abs(c.p[1] - b.p[1]) < 6e-5)) { blocks.push(b); n++; }
-    saveBlocks(); addLog(`🚫 通れない印を ${n}個 読みこんだよ（ぜんぶで ${blocks.length}個）`, "ok");
+    saveBlocks(); addLog(`🙅 通れない印を ${n}個 読みこんだよ（ぜんぶで ${blocks.length}個）`, "ok");
     if (blocks.length) setTimeout(() => map.fitBounds(L.latLngBounds(blocks.map(b => b.p)), { padding: [40, 40], maxZoom: 17 }), 800);   // 地図の準備ができてから
   }
 }
@@ -6538,7 +6539,7 @@ function mkBtn() {
   $("mk").style.display = "block";   // 長押しで🪜⛰を見るので いつも出す
   $("mk").classList.toggle("off", spotHide); $("mkL").textContent = spotHide ? "かくし中" : "マーク";
   for (const ly of [spotLayer, owLayer, slopeLayer]) { if (spotHide) map.removeLayer(ly); else if (!map.hasLayer(ly)) ly.addTo(map); }
-  try { ptShow(); } catch {}   // 📌スポット（⭐🏠🔒🚫⚠🪜✕）も いっしょに（読みこみの はじめは まだないので あとで呼ぶ）
+  try { ptShow(); } catch {}   // 📌スポット（⭐🏠🔒🙅😣🪜✕）も いっしょに（読みこみの はじめは まだないので あとで呼ぶ）
 }
 // 📍を長押し：このあたり（見えている範囲）の 🪜階段？・⛰急坂？ を1回だけ計算してマークを出す（走っている間は自動では計算しない）
 { let lpT = null, lpDone = false;
@@ -6641,7 +6642,7 @@ drawSecrets();
 let favs = lsGet("hosomichi_fav", []).filter(q => q && Array.isArray(q.p));
 const favLayer = L.layerGroup().addTo(map);
 function ptShow() { const off = spotHide || map.getZoom() < MZ("pt"); for (const ly of [homeLayer, secLayer, favLayer, blkLayer]) { if (off) map.removeLayer(ly); else if (!map.hasLayer(ly)) ly.addTo(map); }  blkFixShow(); }
-map.on("zoomend", ptShow);   // 📌スポットを表示するレベル より引いたら ⭐🏠🔒🚫⚠ をかくす
+map.on("zoomend", ptShow);   // 📌スポットを表示するレベル より引いたら ⭐🏠🔒🙅😣 をかくす
 $("tabPts").addEventListener("change", e => { if (e.target.dataset.ptlv == null) return; lsSet("hosomichi_ptlv", +e.target.dataset.ptlv); spotsTabDraw(); ptShow(); });
 function blkFixShow() { const on = !spotHide && map.getZoom() >= MZ("pt"); if (!on) map.removeLayer(blkFixLayer); else if (!map.hasLayer(blkFixLayer)) blkFixLayer.addTo(map); }   // 🚫⚠🪜✕🪜✓ の印も 📌スポットを表示するレベルで出す
 map.on("zoomend", blkFixShow); blkFixShow();   // 右はしの📍で かくす／出す
@@ -6661,7 +6662,7 @@ async function addFav(ll, title, knownAddr) {   // title：マークの名前（
   favs.push({ p: [+ll.lat.toFixed(6), +ll.lng.toFixed(6)], name: name.trim() || def || "お気に入り", t: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` });
   lsSet("hosomichi_fav", favs); drawFavs(); setMsg("⭐ お気に入りにしたよ（📌スポットから出発・目的地にすぐ入れられるよ）");
 }
-drawFavs(); ptShow();   // 📍でかくし中なら ⭐🏠🔒🚫 もかくす
+drawFavs(); ptShow();   // 📍でかくし中なら ⭐🏠🔒🙅 もかくす
 function setHome(ll) {
   if (home && hav(home, [ll.lat, ll.lng]) > 30 && !confirm("家の場所を、ここに変える？")) return;
   home = [+ll.lat.toFixed(6), +ll.lng.toFixed(6)]; lsSet("hosomichi_home", home); homeName = null; lsSet("hosomichi_homename", null); drawHome(); homeDist(); try { spotsTabDraw(); } catch {}
