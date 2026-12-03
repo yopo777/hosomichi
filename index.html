@@ -228,7 +228,7 @@ const GC_SHARED = location.hash.includes("r=");   // 共有URL・QRで開かれ�
 <div id="map"></div>
 <div id="ring"></div>
 <div id="panel">
-  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1203.1428</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
+  <div id="head"><button id="fs" title="全画面">⛶</button><span class="t">🚲 ほそみちナビ(無料)<small style="font-weight:normal;font-size:11px">（関東・関西・中京版）</small> <small id="ver" style="font-weight:normal;font-size:11px;color:#999">v1203.1500</small> <small id="today" style="font-weight:normal;font-size:11px;color:#999"></small><small id="mini"></small></span><button id="stop" title="計算を止める" style="display:none">■ 止める</button><button id="tog">たたむ</button></div>
   <div id="prog"><div id="bar"><div></div></div><div id="msg"></div></div>   <!-- ゲージはどのタブでも見える -->
   <div class="body">
     <div id="topBar" style="display:flex;gap:6px;align-items:center;margin:2px 0 6px">   <!-- どのタブでも出す：🔍 地名さがし ＋ 🗑 ルート消去 -->
@@ -473,7 +473,7 @@ const DEFAULT_CFG = {
   },
   bkLane: 1, bkNavi: 1,   // 🚲 自転車専用通行帯・ナビライン：倍率（1=気にしない・小さいほど通りたい）。自転車歩行者道は 11/25 から 自転車道（pen.cycleway）と同じあつかい。🐢30km制限は 11/25 に設定からなくした（細い道を好むなら自然とそうなるので）
   rampSteps: 3,          // 🚲 スロープつき階段（地図に書いてある・橋/地下道の出入り口・自転車OKの階段）: 距離×◯ / "no"=通らない。ふつうの階段は いつも通らない（12/3）
-  bridge: 1.5,           // 歩道橋（歩行者用）: 倍率 or "no"（11/21 に地下道と分けた）
+  bridge: 3,             // 歩道橋・地下道（歩行者用・12/3 から はじめは 避ける×3）: 倍率 or "no"（11/21 に地下道と分けた）
   tunnel: 1.5,           // 地下道（歩行者用）: 倍率 or "no"
   unpaved: "no",         // 砂利・土の道: 倍率 or "no"（1=気にしない）
   crossRule: "on",       // 大きい道を渡るルール: いつも "on"（安全のため、アプリから「使わない」はえらべない。"off" は分析用だけ）
@@ -4023,7 +4023,7 @@ async function myExportBlob(pw) {   // 暗号化した中身（.enc）を作る�
     const k = localStorage.key(i); if (!k || !k.startsWith("hosomichi_")) continue;
     const v = localStorage.getItem(k); try { ls[k] = JSON.parse(v); } catch { ls[k] = v; lsRaw.push(k); }
   }
-  const out = { app: "hosomichi", kind: "mydata", ver: "1203.1428", at: new Date().toISOString(),
+  const out = { app: "hosomichi", kind: "mydata", ver: "1203.1500", at: new Date().toISOString(),
     localStorage: ls, lsRaw, hist: await idbDump("hosomichi_hist", "days"), foot: await idbDump("hosomichi_foot", "kv") };
   {   // 📷 写真（Blob）は JSON に入らないので、data:URL の文字にする
     const toUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(b); });
@@ -6901,9 +6901,9 @@ const L_UP = [1, 1.5, 3, 5, 10], L_ALL = [0.4, 0.6, 0.8, 1, 1.5, 3, 5, 10];
 const PEN_BONUS = new Set(["residential,living_street,unclassified", "path,track", "cycleway"]);
 const penOpts = ks => LADF(...(PEN_BONUS.has(ks) ? L_ALL : L_UP), ...(ks === "residential,living_street,unclassified" ? [] : ["no"]));
 const CFG_DEF = { bkLane: 1, bkNavi: 1, pen: { living_street: 0.4, residential: 0.4, service: 1, unclassified: 0.4, cycleway: 0.4, tertiary: 1.5, secondary: 3,
-  primary: 3, trunk: 3, footway: 1.5, pedestrian: 10, path: 1, track: 1 }, mode: "full", alts: "yes", avoidPen: 10, preferK: 0.5, turn: 100, area: "auto", rampSteps: 3, bridge: 1.5, tunnel: 1.5, unpaved: "no", crossRule: "on", wideCross: "crosswalk", xDet: 30, allWide: "off", fastCross: "mid", midCross: 100, oneway: 1, bigCross: "mid", sidewalk: 3, kodo: 1, slope: 10, stepsGuess: 10, steep: 3, paintPen: 1, danchi: "no", privy: "no", unkSurf: 3, station: 10, cemetery: "no", park: 10, riv: 0.4, warp: 0.4, warpMin: 1500 };
+  primary: 3, trunk: 3, footway: 1.5, pedestrian: 10, path: 1, track: 1 }, mode: "full", alts: "yes", avoidPen: 10, preferK: 0.5, turn: 100, area: "auto", rampSteps: 3, bridge: 3, tunnel: 1.5, unpaved: "no", crossRule: "on", wideCross: "crosswalk", xDet: 30, allWide: "off", fastCross: "mid", midCross: 100, oneway: 1, bigCross: "mid", sidewalk: 3, kodo: 1, slope: 10, stepsGuess: 10, steep: 3, paintPen: 1, danchi: "no", privy: "no", unkSurf: 3, station: 10, cemetery: "no", park: 10, riv: 0.4, warp: 0.4, warpMin: 1500 };
 // 古い設定を直す印（let cfg の中の c.xxxV◯）。「はじめの設定にもどす」・はじめて使う人の設定にも 印をつけておく（ないと 開きなおすたびに直しが走って、曲がる回数などが 勝手に変わる）
-Object.assign(CFG_DEF, { areaV2: 1, bridgeV2: 1, avoidV2: 1, penV2: 1, cfgV3: 1, cfgV4: 1, cfgV5: 1, cfgV6: 1, cfgV7: 1, cfgV8: 1, cfgV9: 1, cfgV10: 1, cfgV11: 1, cfgV12: 1, cfgV13: 1 });
+Object.assign(CFG_DEF, { areaV2: 1, bridgeV2: 1, avoidV2: 1, penV2: 1, cfgV3: 1, cfgV4: 1, cfgV5: 1, cfgV6: 1, cfgV7: 1, cfgV8: 1, cfgV9: 1, cfgV10: 1, cfgV11: 1, cfgV12: 1, cfgV13: 1, cfgV14: 1 });
 const BK_OPT = LADF(...L_ALL);   // 🚲 自転車道のなかま ぜんぶ同じ
 const OTHER_ROWS = [
   ["avoidPen", "⚠ 通りたくない道", LADF(1.5, 3, 5, 10)],
@@ -6961,6 +6961,7 @@ let cfg = (() => { try { const c = JSON.parse(localStorage.getItem("hosomichi_cf
         for (const [k, o, n] of [["turn", 0, 100], ["tunnel", 3, 1.5], ["xDet", 60, 30], ["oneway", 1.5, 1], ["unkSurf", 1.5, 3], ["station", "no", 10], ["park", "no", 10], ["riv", "off", 0.4], ["warp", "off", 0.4]]) if (c[k] === o || c[k] == null) c[k] = n;
         c.cfgV11 = 1; }
       if (!c.cfgV10) { delete c.bkSwalk; c.cfgV10 = 1; }   // 11/25 自転車歩行者道（bkSwalk）は 自転車道（pen.cycleway）と同じあつかいにしたので 設定からなくした
+      if (!c.cfgV14) { if (c.bridge === 1.5 || c.bridge == null) c.bridge = 3; c.cfgV14 = 1; }   // 12/3 歩道橋・地下道のはじめは 避ける（×3）。かえていた人は そのまま
       if (!c.cfgV13) { c.rampSteps = c.steps === "no" && c.brSteps === "steps" ? "no" : 3; delete c.steps; delete c.brSteps; delete c.tunnel; c.cfgV13 = 1; }   // 12/3 階段の設定は「スロープつき階段を通るか」だけに（ふつうの階段は いつも通らない）
       if (!c.cfgV12) { if (c.slope === 5 || c.slope == null) c.slope = 10; c.cfgV12 = 1; }   // 12/1 坂道のはじめは「避ける」（ペナルティ10）。かえていた人はそのまま
       if (!c.cfgV11) { delete c.bkSlow; c.cfgV11 = 1; }   // 11/25 🐢30km制限の道 は設定からなくした（細い道を好めば自然とそうなるので）
@@ -8495,7 +8496,7 @@ const ISSUES = [
 ];
 // 🆕 更新履歴：pushするたびに、日付時刻と変更点を1行ずつ足す（新しいものを上に）
 const UPDATES = [
-  ["2026-12-03 14:15", "🚲 自転車OKの歩道橋・地下道につながる階段と、bicycle=yes の階段を、スロープつき階段とみなすようにした（松戸駅の跨線橋・地下道など）。設定は「スロープつき階段」だけにした（ふつうの階段は いつも通らない・はじめは 避ける×3）。歩道橋と地下道は 1つの設定にまとめた"],
+  ["2026-12-03 14:15", "🚲 自転車OKの歩道橋・地下道につながる階段と、bicycle=yes の階段を、スロープつき階段とみなすようにした（松戸駅の跨線橋・地下道など）。設定は「スロープつき階段」だけにした（ふつうの階段は いつも通らない・はじめは 避ける×3）。歩道橋と地下道は 1つの設定にまとめた（はじめは 避ける×3）"],
   ["2026-12-03 11:40", "☁ Googleドライブやファイルから読みこんだら、今日の軌跡が消えていたのを直した（読みなおすときに、この端末の古い記録で上書きしていた）"],
   ["2026-12-01 21:15", "📱 カメラなどに切りかえた間に スマホがページを捨てて開きなおされても、ナビ・記録を自動で続きから再開する。開きなおしたときは 家ではなく 前に見ていた所にもどす"],
   ["2026-12-01 18:55", "🔗 Xなどのアプリの中で、共有ルートのリンクを開いてもルートが出なかったのを直した（声の機能がない所で、プログラムがとちゅうで止まっていた）"],
